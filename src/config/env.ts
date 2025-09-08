@@ -8,9 +8,8 @@ const getBackendIP = (): string => {
     return process.env.REACT_NATIVE_BACKEND_IP;
   }
 
-  // In development, use localhost for simulator/emulator
-  // In production, use the production API
-  return __DEV__ ? '10.144.43.24' : 'https://10.144.43.24';
+  // Use the IP from .env.local or default to localhost for development
+  return __DEV__ ? '192.168.2.32' : 'https://192.168.2.32';
 };
 
 const config = {
@@ -23,7 +22,7 @@ const config = {
   },
   production: {
     // Allow overriding production API host at build time using
-    // REACT_NATIVE_BACKEND_IP (e.g. REACT_NATIVE_BACKEND_IP=10.144.43.24)
+    // REACT_NATIVE_BACKEND_IP (e.g. REACT_NATIVE_BACKEND_IP=192.168.2.32)
     // When provided, we assume an HTTP backend on port 8080 for local testing.
     API_BASE_URL: process.env.REACT_NATIVE_BACKEND_IP
       ? `http://${process.env.REACT_NATIVE_BACKEND_IP}:8080/api/v1`

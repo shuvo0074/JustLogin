@@ -2,11 +2,9 @@ import React from 'react';
 import {
   View,
   StyleSheet,
-  Image,
   ImageBackground,
   ScrollView,
   Text,
-  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../hooks/useAuth';

@@ -10,7 +10,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 // Custom tab bar icon component
-const TabIcon: React.FC<{ name: string; focused: boolean }> = ({ name, focused }) => {
+const TabIcon: React.FC<{ name: string; focused: boolean }> = ({ name, focused: _focused }) => {
   const getIcon = () => {
     switch (name) {
       case 'Home':

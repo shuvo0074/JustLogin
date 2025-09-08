@@ -30,9 +30,9 @@ export const LoginScreen: React.FC = () => {
 
   const onLoginPress = useCallback(async () => {
     try {
-      const response = await handleLogin();
+      await handleLogin();
       // Login success is handled by the ViewModel
-    } catch (error) {
+    } catch (loginError) {
       // Error is already handled by the ViewModel
     }
   }, [handleLogin]);

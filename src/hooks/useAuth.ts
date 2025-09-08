@@ -41,8 +41,8 @@ export const useAuth = () => {
       const result = await dispatch(login(credentials)).unwrap();
       dispatch(clearLoginForm());
       return result;
-    } catch (error) {
-      throw error;
+    } catch (loginError) {
+      throw loginError;
     }
   }, [dispatch]);
 
@@ -51,24 +51,24 @@ export const useAuth = () => {
       const result = await dispatch(signup(credentials)).unwrap();
       dispatch(clearSignupForm());
       return result;
-    } catch (error) {
-      throw error;
+    } catch (signupError) {
+      throw signupError;
     }
   }, [dispatch]);
 
   const logoutAction = useCallback(async () => {
     try {
       await dispatch(logout()).unwrap();
-    } catch (error) {
-      throw error;
+    } catch (logoutError) {
+      throw logoutError;
     }
   }, [dispatch]);
 
   const checkAuthStatusAction = useCallback(async () => {
     try {
       await dispatch(checkAuthStatus()).unwrap();
-    } catch (error) {
-      console.error('Check auth status error:', error);
+    } catch (authError) {
+      console.error('Check auth status error:', authError);
     }
   }, [dispatch]);
 
@@ -76,8 +76,8 @@ export const useAuth = () => {
     dispatch(clearError());
   }, [dispatch]);
 
-  const setErrorAction = useCallback((error: string) => {
-    dispatch(setError(error));
+  const setErrorAction = useCallback((errorMessage: string) => {
+    dispatch(setError(errorMessage));
   }, [dispatch]);
 
   const updateLoginFormAction = useCallback((field: 'email' | 'password', value: string) => {
@@ -134,8 +134,8 @@ export const useAuth = () => {
         password: loginForm.password
       });
       return response;
-    } catch (error) {
-      console.error('Login error:', error);
+    } catch (loginError) {
+      console.error('Login error:', loginError);
       return null;
     }
   }, [loginForm.email, loginForm.password, loginAction, clearErrorAction, setErrorAction]);
@@ -180,8 +180,8 @@ export const useAuth = () => {
         role: signupForm.role
       });
       return response;
-    } catch (error) {
-      console.error('Signup error:', error);
+    } catch (signupError) {
+      console.error('Signup error:', signupError);
       return null;
     }
   }, [signupForm, signupAction, clearErrorAction, setErrorAction]);

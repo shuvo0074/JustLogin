@@ -30,9 +30,9 @@ export const SignupScreen: React.FC = () => {
 
   const onSignupPress = useCallback(async () => {
     try {
-      const response = await handleSignup();
+      await handleSignup();
       // Signup success is handled by the ViewModel
-    } catch (error) {
+    } catch (signupError) {
       // Error is already handled by the ViewModel
     }
   }, [handleSignup]);

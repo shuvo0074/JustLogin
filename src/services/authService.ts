@@ -18,6 +18,7 @@ class AuthService {
     // Log the runtime API base URL so we can verify what the app will talk to
     try {
       console.log('[AuthService] runtime API_BASE_URL =', this.baseUrl);
+      console.log('[AuthService] Current environment:', __DEV__ ? 'development' : 'production');
     } catch (e) {
       // swallow any logging errors to avoid crashing startup
     }
@@ -105,16 +106,17 @@ class AuthService {
 
       const data = await response.json();
 
-      // Extract user data and token from API response
+      // Extract user data and token from API response - handle both nested and direct formats
+      const userData = data.data?.user || data.data || data.user || data;
       const user: User = {
-        id: data.data.id || data.data.user_id || Date.now().toString(),
-        email: data.data.email || credentials.email,
-        name: data.data.name || credentials.name,
-        createdAt: data.data.created_at || new Date().toISOString(),
-        updatedAt: data.data.updated_at || new Date().toISOString(),
+        id: String(userData.id || userData.user_id || Date.now()),
+        email: userData.email || credentials.email,
+        name: userData.name || credentials.name,
+        createdAt: userData.created_at || userData.createdAt || new Date().toISOString(),
+        updatedAt: userData.updated_at || userData.updatedAt || new Date().toISOString(),
       };
 
-      const token = data.data.token || data.token || `jwt_token_${Date.now()}`;
+      const token = data.data?.token || data.token || `jwt_token_${Date.now()}`;
 
       const authResponse: AuthResponse = {
         user,
@@ -164,6 +166,8 @@ class AuthService {
 
       clearTimeout(timeoutId);
       console.log(response, "Login response");
+      console.log('Response status:', response.status);
+      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -172,22 +176,24 @@ class AuthService {
 
       const data = await response.json();
 
-      // Extract token from login response
-      const token = data.data.token || data.token || `jwt_token_${Date.now()}`;
+      // Extract token from login response - handle both nested and direct response formats
+      const token = data.data?.token || data.token || `jwt_token_${Date.now()}`;
 
       // Store token first
       await this.storeToken(token);
 
-      // Extract user data directly from login response
+      // Extract user data directly from login response - handle both nested and direct formats
+      const userData = data.data?.user || data.data || data.user || data;
       const user: User = {
-        id: data.data.user?.id || data.data.id || Date.now().toString(),
-        email: data.data.user?.email || data.data.email || credentials.email,
-        name: data.data.user?.name || data.data.name || 'User',
-        createdAt: data.data.user?.created_at || data.data.created_at || new Date().toISOString(),
-        updatedAt: data.data.user?.updated_at || data.data.updated_at || new Date().toISOString(),
+        id: String(userData.id || userData.user_id || Date.now()),
+        email: userData.email || credentials.email,
+        name: userData.name || 'User',
+        createdAt: userData.created_at || userData.createdAt || new Date().toISOString(),
+        updatedAt: userData.updated_at || userData.updatedAt || new Date().toISOString(),
       };
 
       console.log('User data from login response:', user);
+      console.log('Full response data:', data);
 
       const authResponse: AuthResponse = {
         user,
@@ -203,11 +209,20 @@ class AuthService {
 
       // Handle different types of errors
       if (error instanceof Error) {
+        console.error('Login error details:', {
+          name: error.name,
+          message: error.message,
+          stack: error.stack
+        });
+
         if (error.name === 'AbortError') {
-          throw new Error('Request timed out. Please check your internet connection.');
+          throw new Error('Request timed out. Please check your internet connection and ensure the backend server is running.');
         }
         if (error.message.includes('fetch')) {
-          throw new Error('Unable to connect to server. Please check your network connection.');
+          throw new Error('Unable to connect to server. Please check your network connection and server availability.');
+        }
+        if (error.message.includes('Network request failed')) {
+          throw new Error('Network connection failed. Please check if the server is running and accessible.');
         }
         throw new Error(error.message);
       }
