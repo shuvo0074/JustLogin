@@ -495,7 +495,7 @@ set-backend-ip: ## Set backend IP for phone connectivity (usage: make set-backen
 	@echo "# Environment Variables for Gym Mobile App" > .env.local
 	@echo "" >> .env.local
 	@echo "# API Configuration" >> .env.local
-	@echo "API_BASE_URL=http://$(IP):8080/api" >> .env.local
+	@echo "API_BASE_URL=http://$(IP):8080/api/v1" >> .env.local
 	@echo "API_KEY=dev_api_key_123" >> .env.local
 	@echo "" >> .env.local
 	@echo "# Authentication" >> .env.local
@@ -508,7 +508,7 @@ set-backend-ip: ## Set backend IP for phone connectivity (usage: make set-backen
 	@echo "# Backend IP override (for dynamic IP changes)" >> .env.local
 	@echo "REACT_NATIVE_BACKEND_IP=$(IP)" >> .env.local
 	@echo "✅ Backend IP set to $(IP) in .env.local"
-	@echo "📱 Your phone can now connect to: http://$(IP):8080/api"
+	@echo "📱 Your phone can now connect to: http://$(IP):8080/api/v1"
 
 auto-set-ip: ## Automatically detect and set the laptop's IP for phone connectivity
 	@echo "🔍 Auto-detecting IP address..."
@@ -526,7 +526,7 @@ auto-set-ip: ## Automatically detect and set the laptop's IP for phone connectiv
 	echo "# Environment Variables for Gym Mobile App" > .env.local; \
 	echo "" >> .env.local; \
 	echo "# API Configuration" >> .env.local; \
-	echo "API_BASE_URL=http://$$IP:8080/api" >> .env.local; \
+	echo "API_BASE_URL=http://$$IP:8080/api/v1" >> .env.local; \
 	echo "API_KEY=dev_api_key_123" >> .env.local; \
 	echo "" >> .env.local; \
 	echo "# Authentication" >> .env.local; \
@@ -539,7 +539,7 @@ auto-set-ip: ## Automatically detect and set the laptop's IP for phone connectiv
 	echo "# Backend IP override (for dynamic IP changes)" >> .env.local; \
 	echo "REACT_NATIVE_BACKEND_IP=$$IP" >> .env.local; \
 	echo "✅ Backend IP set to $$IP in .env.local"; \
-	echo "📱 Your phone can now connect to: http://$$IP:8080/api"
+	echo "📱 Your phone can now connect to: http://$$IP:8080/api/v1"
 
 reset-backend-ip: ## Reset backend IP to default (localhost)
 	@echo "🔄 Resetting backend IP to localhost..."
