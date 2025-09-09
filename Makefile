@@ -8,9 +8,10 @@ YELLOW=\033[1;33m
 BLUE=\033[0;34m
 NC=\033[0m # No Color
 
-.PHONY: help clean clean-all clean-metro clean-gradle clean-node clean-watchman \
+.PHONY: help setup dev dev-wireless \
+        clean clean-all clean-metro clean-gradle clean-node clean-watchman \
         install install-android install-ios \
-        run-android run-ios run-android-release run-ios-release \
+        run-android run-ios run-android-release run-ios-release run-android-wireless run-android-release-wireless \
         build-android build-ios build-android-release build-ios-release \
         start start-reset start-port \
         metro-status metro-logs metro-port metro-pid metro-kill metro-health metro-restart \
@@ -22,7 +23,10 @@ NC=\033[0m # No Color
         git-clean git-status \
         reset reset-hard \
         detect-ip set-backend-ip auto-set-ip reset-backend-ip show-backend-config \
-        debug-device debug-metro debug-network debug-logs debug-reload debug-all
+        debug-device debug-metro debug-network debug-logs debug-reload debug-all \
+        test-env \
+        adb-wireless-enable adb-wireless-connect adb-wireless-disconnect adb-devices \
+        adb-wireless-list
 
 # Default target
 help: ## Show this help message
@@ -30,37 +34,29 @@ help: ## Show this help message
 	@echo ""
 	@echo "Usage: make [target]"
 	@echo ""
-	@echo "Cache Cleaning:"
-	@echo "  clean-metro          Clean Metro bundler cache"
-	@echo "  clean-gradle         Clean Android Gradle cache"
-	@echo "  clean-node           Clean Node.js cache"
-	@echo "  clean-watchman       Clean Watchman cache"
-	@echo "  clean                Clean common caches (Metro, Node, Watchman)"
-	@echo "  clean-all            Clean all caches (including Gradle, iOS)"
+	@echo "QUICK START:"
+	@echo "  setup                Complete development setup (install + configure)"
+	@echo "  dev                  Start development (Metro + Android)"
+	@echo "  dev-wireless         Start development with wireless device"
 	@echo ""
-	@echo "Installation:"
-	@echo "  install              Install all dependencies"
-	@echo "  install-android      Install Android dependencies"
-	@echo "  install-ios          Install iOS dependencies"
-	@echo ""
-	@echo "Running:"
+	@echo "DEVELOPMENT:"
 	@echo "  run-android          Run on Android device/emulator"
 	@echo "  run-ios              Run on iOS simulator"
-	@echo "  run-android-release  Run Android release build (production, no Metro dependency)"
+	@echo "  run-android-release  Run Android release build (production)"
 	@echo "  run-ios-release      Run iOS release build"
+	@echo "  run-android-wireless Run on wireless Android device"
+	@echo "  run-android-release-wireless Run release on wireless Android device"
 	@echo ""
-	@echo "Building:"
+	@echo "BUILDING:"
 	@echo "  build-android        Build Android APK"
 	@echo "  build-ios            Build iOS app"
-	@echo "  build-android-release Build Android release APK (production, no Metro dependency)"
+	@echo "  build-android-release Build Android release APK"
 	@echo "  build-ios-release    Build iOS release app"
 	@echo ""
-	@echo "Metro Server:"
+	@echo "METRO SERVER:"
 	@echo "  start                Start Metro development server"
 	@echo "  start-reset          Start Metro with cache reset"
 	@echo "  start-port           Start Metro on custom port (PORT=8082 make start-port)"
-	@echo ""
-	@echo "Metro Monitoring:"
 	@echo "  metro-status         Check Metro service status"
 	@echo "  metro-logs           Show Metro server logs"
 	@echo "  metro-port           Check Metro port usage"
@@ -69,49 +65,92 @@ help: ## Show this help message
 	@echo "  metro-health         Comprehensive Metro health check"
 	@echo "  metro-restart        Restart Metro server"
 	@echo ""
-	@echo "Testing:"
-	@echo "  test                 Run tests"
-	@echo "  test-watch           Run tests in watch mode"
-	@echo "  test-coverage        Run tests with coverage"
-	@echo ""
-	@echo "Code Quality:"
-	@echo "  lint                 Run ESLint"
-	@echo "  lint-fix             Run ESLint with auto-fix"
-	@echo "  format               Format code with Prettier"
-	@echo "  check-format         Check code formatting"
-	@echo ""
-	@echo "Storage Management:"
-	@echo "  storage-info         Show storage usage information"
-	@echo "  storage-clean        Clean temporary and cache files"
-	@echo "  storage-optimize     Optimize storage usage"
-	@echo ""
-	@echo "Git Operations:"
-	@echo "  git-clean            Clean untracked files"
-	@echo "  git-status           Show detailed git status"
-	@echo ""
-	@echo "System:"
-	@echo "  doctor               Run React Native doctor"
-	@echo "  check-deps           Check for outdated dependencies"
-	@echo "  reset                Reset project (clean caches, reinstall)"
-	@echo "  reset-hard           Hard reset (remove node_modules, clean all)"
-	@echo ""
-	@echo "Network & Backend:"
+	@echo "NETWORK & BACKEND:"
 	@echo "  detect-ip            Detect laptop's local IP address"
-	@echo "  set-backend-ip       Set backend IP for phone connectivity (usage: make set-backend-ip IP=192.168.1.100)"
+	@echo "  set-backend-ip       Set backend IP for phone connectivity (usage: make set-backend-ip IP=192.168.1.100 PORT=8080)"
 	@echo "  auto-set-ip          Auto-detect and set laptop's IP"
 	@echo "  reset-backend-ip     Reset backend IP to localhost"
 	@echo "  show-backend-config  Show current backend configuration"
 	@echo ""
-	@echo "Debugging:"
+	@echo "ADB & DEVICES:"
+	@echo "  adb-devices          List all connected ADB devices (USB and wireless)"
+	@echo "  adb-wireless-list    List only wirelessly connected ADB devices"
+	@echo "  adb-wireless-enable  Enable wireless ADB on connected device"
+	@echo "  adb-wireless-connect Connect to device wirelessly (usage: make adb-wireless-connect IP=192.168.1.100)"
+	@echo "  adb-wireless-disconnect Disconnect wireless device (usage: make adb-wireless-disconnect IP=192.168.1.100)"
 	@echo "  debug-device         Check device connection and app status"
 	@echo "  debug-metro          Check Metro server status"
 	@echo "  debug-network        Test network connectivity from device"
 	@echo "  debug-logs           Show recent React Native logs"
 	@echo "  debug-reload         Reload the React Native app"
 	@echo "  debug-all            Run all debug checks"
+	@echo "  test-env             Test environment configuration from .env.local"
+	@echo ""
+	@echo "TESTING & QUALITY:"
+	@echo "  test                 Run tests"
+	@echo "  test-watch           Run tests in watch mode"
+	@echo "  test-coverage        Run tests with coverage"
+	@echo "  lint                 Run ESLint"
+	@echo "  lint-fix             Run ESLint with auto-fix"
+	@echo "  format               Format code with Prettier"
+	@echo "  check-format         Check code formatting"
+	@echo ""
+	@echo "MAINTENANCE:"
+	@echo "  install              Install all dependencies"
+	@echo "  install-android      Install Android dependencies"
+	@echo "  install-ios          Install iOS dependencies"
+	@echo "  clean                Clean common caches (Metro, Node, Watchman)"
+	@echo "  clean-all            Clean all caches (including Gradle, iOS)"
+	@echo "  clean-metro          Clean Metro bundler cache"
+	@echo "  clean-gradle         Clean Android Gradle cache"
+	@echo "  clean-node           Clean Node.js cache"
+	@echo "  clean-watchman       Clean Watchman cache"
+	@echo "  storage-info         Show storage usage information"
+	@echo "  storage-clean        Clean temporary and cache files"
+	@echo "  storage-optimize     Optimize storage usage"
+	@echo "  doctor               Run React Native doctor"
+	@echo "  check-deps           Check for outdated dependencies"
+	@echo "  reset                Reset project (clean caches, reinstall)"
+	@echo "  reset-hard           Hard reset (remove node_modules, clean all)"
+	@echo ""
+	@echo "GIT OPERATIONS:"
+	@echo "  git-clean            Clean untracked files"
+	@echo "  git-status           Show detailed git status"
 	@echo ""
 
-# Cache Cleaning Tasks
+# ============================================================================
+# QUICK START COMMANDS
+# ============================================================================
+
+setup: ## Complete development setup (install + configure)
+	@echo "$(GREEN)🚀 Setting up development environment...$(NC)"
+	@make install
+	@make auto-set-ip
+	@echo "$(GREEN)✅ Development environment ready!$(NC)"
+	@echo "$(YELLOW)💡 Next: make dev$(NC)"
+
+dev: ## Start development (Metro + Android)
+	@echo "$(GREEN)🚀 Starting development environment...$(NC)"
+	@make start &
+	@sleep 3
+	@make run-android
+	@echo "$(GREEN)✅ Development environment started!$(NC)"
+
+dev-wireless: ## Start development with wireless device
+	@echo "$(GREEN)📡 Starting wireless development...$(NC)"
+	@if ! adb devices | grep -q "device$$"; then \
+		echo "$(RED)❌ No wireless device connected. Connect first:$(NC)"; \
+		echo "$(YELLOW)   make adb-wireless-connect IP=<device_ip>$(NC)"; \
+		exit 1; \
+	fi
+	@make start &
+	@sleep 3
+	@make run-android-wireless
+	@echo "$(GREEN)✅ Wireless development started!$(NC)"
+
+# ============================================================================
+# DEVELOPMENT COMMANDS
+# ============================================================================
 clean-metro: ## Clean Metro bundler cache
 	@echo "🧹 Cleaning Metro cache..."
 	@rm -rf /tmp/metro-cache
@@ -190,6 +229,24 @@ run-android-release: ## Run Android release build
 run-ios-release: ## Run iOS release build
 	@echo "🍎 Running iOS release build..."
 	@npx react-native run-ios --configuration=Release
+
+run-android-wireless: ## Run on wireless Android device
+	@echo "📡 Running on wireless Android device..."
+	@if ! adb devices | grep -q "device$$"; then \
+		echo "$(RED)❌ No wireless device connected.$(NC)"; \
+		echo "$(YELLOW)💡 Connect first: make adb-wireless-connect IP=<device_ip>$(NC)"; \
+		exit 1; \
+	fi
+	@npx react-native run-android
+
+run-android-release-wireless: ## Run release on wireless Android device
+	@echo "📡 Running Android release build on wireless device..."
+	@if ! adb devices | grep -q "device$$"; then \
+		echo "$(RED)❌ No wireless device connected.$(NC)"; \
+		echo "$(YELLOW)💡 Connect first: make adb-wireless-connect IP=<device_ip>$(NC)"; \
+		exit 1; \
+	fi
+	@npx react-native run-android --variant=release
 
 # Building Tasks
 build-android: ## Build Android APK
@@ -485,30 +542,31 @@ detect-ip: ## Detect and display the laptop's local IP address
 		echo "🌐 Detected IP: $$IP"; \
 	fi
 
-set-backend-ip: ## Set backend IP for phone connectivity (usage: make set-backend-ip IP=192.168.1.100)
-	@echo "🌐 Setting backend IP to $(IP)..."
+set-backend-ip: ## Set backend IP for phone connectivity (usage: make set-backend-ip IP=192.168.1.100 PORT=8000)
+	@echo "🌐 Setting backend IP to $(IP) on port $(PORT)..."
 	@if [ -z "$(IP)" ]; then \
 		echo "❌ Error: Please provide IP address."; \
-		echo "💡 Usage: make set-backend-ip IP=192.168.1.100"; \
+		echo "💡 Usage: make set-backend-ip IP=192.168.1.100 PORT=8080"; \
 		exit 1; \
 	fi
-	@echo "# Environment Variables for Gym Mobile App" > .env.local
-	@echo "" >> .env.local
-	@echo "# API Configuration" >> .env.local
-	@echo "API_BASE_URL=http://$(IP):8080/api/v1" >> .env.local
-	@echo "API_KEY=dev_api_key_123" >> .env.local
-	@echo "" >> .env.local
-	@echo "# Authentication" >> .env.local
-	@echo "AUTH_SECRET=dev_auth_secret_456" >> .env.local
-	@echo "" >> .env.local
-	@echo "# Other settings" >> .env.local
-	@echo "DEBUG=true" >> .env.local
-	@echo "LOG_LEVEL=debug" >> .env.local
-	@echo "" >> .env.local
-	@echo "# Backend IP override (for dynamic IP changes)" >> .env.local
-	@echo "REACT_NATIVE_BACKEND_IP=$(IP)" >> .env.local
-	@echo "✅ Backend IP set to $(IP) in .env.local"
-	@echo "📱 Your phone can now connect to: http://$(IP):8080/api/v1"
+	@PORT=$${PORT:-8080}; \
+	echo "# Environment Variables for Gym Mobile App" > .env.local; \
+	echo "" >> .env.local; \
+	echo "# API Configuration" >> .env.local; \
+	echo "API_BASE_URL=http://$(IP):$$PORT/api/v1" >> .env.local; \
+	echo "API_KEY=dev_api_key_123" >> .env.local; \
+	echo "" >> .env.local; \
+	echo "# Authentication" >> .env.local; \
+	echo "AUTH_SECRET=dev_auth_secret_456" >> .env.local; \
+	echo "" >> .env.local; \
+	echo "# Other settings" >> .env.local; \
+	echo "DEBUG=true" >> .env.local; \
+	echo "LOG_LEVEL=debug" >> .env.local; \
+	echo "" >> .env.local; \
+	echo "# Backend IP override (for dynamic IP changes)" >> .env.local; \
+	echo "REACT_NATIVE_BACKEND_IP=$(IP)" >> .env.local; \
+	echo "✅ Backend IP set to $(IP):$$PORT in .env.local"; \
+	echo "📱 Your phone can now connect to: http://$(IP):$$PORT/api/v1"
 
 auto-set-ip: ## Automatically detect and set the laptop's IP for phone connectivity
 	@echo "🔍 Auto-detecting IP address..."
@@ -519,7 +577,7 @@ auto-set-ip: ## Automatically detect and set the laptop's IP for phone connectiv
 	if [ "$$IP" = "Unable to detect IP" ]; then \
 		echo "❌ Could not auto-detect IP address."; \
 		echo "💡 Try: make detect-ip"; \
-		echo "💡 Or manually: make set-backend-ip IP=192.168.1.100"; \
+		echo "💡 Or manually: make set-backend-ip IP=192.168.1.100 PORT=8000"; \
 		exit 1; \
 	fi; \
 	echo "🌐 Detected IP: $$IP"; \
@@ -603,3 +661,87 @@ debug-reload: ## Reload the React Native app
 
 debug-all: debug-device debug-metro debug-network debug-logs ## Run all debug checks
 	@echo "$(GREEN)✅ Debug check complete!$(NC)"
+
+test-env: ## Test environment configuration from .env.local
+	@echo "$(BLUE)🧪 Testing environment configuration...$(NC)"
+	@node scripts/test-env.js
+
+# ============================================================================
+# ADB WIRELESS COMMANDS
+# ============================================================================
+
+adb-devices: ## List all connected ADB devices (USB and wireless)
+	@echo "$(BLUE)📱 Connected ADB devices:$(NC)"
+	@echo "$(YELLOW)========================================$(NC)"
+	@adb devices -l | while read line; do \
+		if echo "$$line" | grep -q "device" && ! echo "$$line" | grep -q "List of devices"; then \
+			device_id=$$(echo "$$line" | awk '{print $$1}'); \
+			device_info=$$(echo "$$line" | cut -d' ' -f2-); \
+			if echo "$$device_id" | grep -q ":"; then \
+				echo "$(GREEN)📡 Wireless: $$device_id$(NC)"; \
+				echo "   $$device_info"; \
+			else \
+				echo "$(BLUE)🔌 USB: $$device_id$(NC)"; \
+				echo "   $$device_info"; \
+			fi; \
+		else \
+			echo "$$line"; \
+		fi; \
+	done
+	@echo "$(YELLOW)========================================$(NC)"
+	@echo "$(YELLOW)💡 Wireless devices show as IP:PORT format$(NC)"
+	@echo "$(YELLOW)💡 USB devices show as serial numbers$(NC)"
+
+adb-wireless-list: ## List only wirelessly connected ADB devices
+	@echo "$(BLUE)📡 Wireless ADB devices:$(NC)"
+	@echo "$(YELLOW)========================================$(NC)"
+	@wireless_count=0; \
+	adb devices -l | while read line; do \
+		if echo "$$line" | grep -q "device" && ! echo "$$line" | grep -q "List of devices"; then \
+			device_id=$$(echo "$$line" | awk '{print $$1}'); \
+			device_info=$$(echo "$$line" | cut -d' ' -f2-); \
+			if echo "$$device_id" | grep -q ":"; then \
+				echo "$(GREEN)📡 $$device_id$(NC)"; \
+				echo "   $$device_info"; \
+				wireless_count=$$((wireless_count + 1)); \
+			fi; \
+		fi; \
+	done; \
+	if [ $$wireless_count -eq 0 ]; then \
+		echo "$(YELLOW)❌ No wireless devices connected$(NC)"; \
+		echo "$(YELLOW)💡 Connect with: make adb-wireless-connect IP=<device_ip>$(NC)"; \
+	else \
+		echo "$(GREEN)✅ Found $$wireless_count wireless device(s)$(NC)"; \
+	fi
+	@echo "$(YELLOW)========================================$(NC)"
+
+adb-wireless-enable: ## Enable wireless ADB on connected device
+	@echo "$(BLUE)📡 Enabling wireless ADB mode...$(NC)"
+	@echo "$(YELLOW)⚠️  Make sure your device is connected via USB first$(NC)"
+	adb tcpip 5555
+	@echo "$(GREEN)✅ Wireless ADB enabled on port 5555$(NC)"
+	@echo "$(YELLOW)💡 Now disconnect USB and use: make adb-wireless-connect IP=<device_ip>$(NC)"
+
+adb-wireless-connect: ## Connect to device wirelessly (usage: make adb-wireless-connect IP=192.168.1.100)
+	@echo "$(BLUE)📡 Connecting to device wirelessly...$(NC)"
+	@if [ -z "$(IP)" ]; then \
+		echo "$(RED)❌ Error: Please provide device IP address.$(NC)"; \
+		echo "$(YELLOW)💡 Usage: make adb-wireless-connect IP=192.168.1.100$(NC)"; \
+		echo "$(YELLOW)💡 Find device IP: Settings → About Phone → Status → IP Address$(NC)"; \
+		exit 1; \
+	fi
+	@echo "$(BLUE)🔌 Connecting to $(IP):5555...$(NC)"
+	adb connect $(IP):5555
+	@echo "$(GREEN)✅ Connected to $(IP):5555$(NC)"
+	@echo "$(YELLOW)💡 Test connection: make adb-devices$(NC)"
+
+adb-wireless-disconnect: ## Disconnect wireless device (usage: make adb-wireless-disconnect IP=192.168.1.100)
+	@echo "$(BLUE)📡 Disconnecting wireless device...$(NC)"
+	@if [ -z "$(IP)" ]; then \
+		echo "$(RED)❌ Error: Please provide device IP address.$(NC)"; \
+		echo "$(YELLOW)💡 Usage: make adb-wireless-disconnect IP=192.168.1.100$(NC)"; \
+		exit 1; \
+	fi
+	@echo "$(BLUE)🔌 Disconnecting $(IP):5555...$(NC)"
+	adb disconnect $(IP):5555
+	@echo "$(GREEN)✅ Disconnected from $(IP):5555$(NC)"
