@@ -61,38 +61,6 @@ export const HomeScreen: React.FC = () => {
       </ImageBackground>
       
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        {/* Quick Stats */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t.quickStats}</Text>
-          <View style={styles.statsGrid}>
-            <View style={styles.statCard}>
-              <Text style={styles.statNumber}>{gymData.workoutsThisWeek}</Text>
-              <Text style={styles.statLabel}>{t.thisWeek}</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statNumber}>{gymData.totalWorkouts}</Text>
-              <Text style={styles.statLabel}>{t.totalWorkouts}</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statNumber}>{gymData.membershipDaysLeft}</Text>
-              <Text style={styles.statLabel}>{t.daysLeft}</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statNumber}>{gymData.currentStreak}</Text>
-              <Text style={styles.statLabel}>{t.dayStreak}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Next Class */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t.nextClass}</Text>
-          <View style={styles.nextClassCard}>
-            <Text style={styles.className}>{gymData.nextClass.name}</Text>
-            <Text style={styles.classTime}>{gymData.nextClass.time}</Text>
-            <Text style={styles.classInstructor}>{t.with} {gymData.nextClass.instructor}</Text>
-          </View>
-        </View>
 
         {/* Upcoming Classes */}
         <View style={styles.section}>

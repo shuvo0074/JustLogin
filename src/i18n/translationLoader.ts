@@ -41,12 +41,6 @@ export interface Translations {
     title: string;
     welcome: string;
     welcomeBack: string;
-    quickStats: string;
-    thisWeek: string;
-    totalWorkouts: string;
-    daysLeft: string;
-    dayStreak: string;
-    nextClass: string;
     upcomingClasses: string;
     recentAchievements: string;
     with: string;
@@ -160,12 +154,6 @@ export interface FlattenedTranslations {
   homeTitle: string;
   welcome: string;
   welcomeBack: string;
-  quickStats: string;
-  thisWeek: string;
-  totalWorkouts: string;
-  daysLeft: string;
-  dayStreak: string;
-  nextClass: string;
   upcomingClasses: string;
   recentAchievements: string;
   with: string;
@@ -273,12 +261,6 @@ export const flattenTranslations = (translations: Translations): FlattenedTransl
     homeTitle: translations.home.title,
     welcome: translations.home.welcome,
     welcomeBack: translations.home.welcomeBack,
-    quickStats: translations.home.quickStats,
-    thisWeek: translations.home.thisWeek,
-    totalWorkouts: translations.home.totalWorkouts,
-    daysLeft: translations.home.daysLeft,
-    dayStreak: translations.home.dayStreak,
-    nextClass: translations.home.nextClass,
     upcomingClasses: translations.home.upcomingClasses,
     recentAchievements: translations.home.recentAchievements,
     with: translations.home.with,
