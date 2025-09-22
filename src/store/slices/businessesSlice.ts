@@ -15,6 +15,7 @@ const initialState: BusinessesState = {
   availableClasses: [],
   classesLoading: false,
   classesError: null,
+  selectedClassToBook: null,
 };
 
 // Async thunks
@@ -144,6 +145,11 @@ const businessesSlice = createSlice({
       // Clear previous classes when business changes
       state.availableClasses = [];
       state.classesError = null;
+      // Clear selected class when business changes
+      state.selectedClassToBook = null;
+    },
+    setSelectedClassToBook: (state, action: PayloadAction<Class | null>) => {
+      state.selectedClassToBook = action.payload;
     },
   },
   extraReducers: (builder) => {
@@ -338,6 +344,7 @@ export const {
     updateBusinessLocal,
     removeBusinessLocal,
     setSelectedBusiness,
+    setSelectedClassToBook,
 } = businessesSlice.actions;
 
 // Export selectors
@@ -354,5 +361,6 @@ export const selectSelectedBusiness = (state: { businesses: BusinessesState }) =
 export const selectAvailableClasses = (state: { businesses: BusinessesState }) => state.businesses.availableClasses;
 export const selectClassesLoading = (state: { businesses: BusinessesState }) => state.businesses.classesLoading;
 export const selectClassesError = (state: { businesses: BusinessesState }) => state.businesses.classesError;
+export const selectSelectedClassToBook = (state: { businesses: BusinessesState }) => state.businesses.selectedClassToBook;
 
 export default businessesSlice.reducer;

@@ -47,4 +47,5 @@ export interface BusinessesState {
   availableClasses: Class[];
   classesLoading: boolean;
   classesError: string | null;
+  selectedClassToBook: Class | null;
 }

@@ -16,29 +16,28 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useBusinessClasses } from '../hooks/useBusinessClasses';
+import { useSelector } from 'react-redux';
+import { selectSelectedClassToBook } from '../store/slices/businessesSlice';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { PageTitle } from '../components/PageTitle';
 import BusinessDropdown from '../components/BusinessDropdown';
+import ClassDropdown from '../components/ClassDropdown';
 
 export const HomeScreen: React.FC = () => {
   const { user, isLoading } = useAuth();
   const { t } = useLanguage();
   const { availableClasses, classesLoading, classesError } = useBusinessClasses();
+  const selectedClassToBook = useSelector(selectSelectedClassToBook);
   
   // Debug: Log classes data
   // console.log('Available classes:', availableClasses);
   // console.log('Classes loading:', classesLoading);
   // console.log('Classes error:', classesError);
+  // console.log('Selected class to book:', selectedClassToBook);
   
   // State for popup and animation
   const [isPopupVisible, setIsPopupVisible] = useState(false);
   const [animationValue] = useState(new Animated.Value(0));
-  const [formData, setFormData] = useState({
-    className: '',
-    instructor: '',
-    date: '',
-    time: '',
-  });
 
   if (isLoading) {
     return <LoadingSpinner message={t.loading} />;
@@ -67,15 +66,13 @@ export const HomeScreen: React.FC = () => {
 
   const handleFormSubmit = () => {
     // Handle form submission here
-    // console.log('Form submitted:', formData);
+    // console.log('Form submitted:', selectedClassToBook);
+    if (selectedClassToBook) {
+      // Here you would typically make an API call to book the class
+      // For now, we'll just log the selected class
+      console.log('Booking class:', selectedClassToBook);
+    }
     togglePopup();
-    // Reset form
-    setFormData({
-      className: '',
-      instructor: '',
-      date: '',
-      time: '',
-    });
   };
 
   // Sample gym data
@@ -189,43 +186,22 @@ export const HomeScreen: React.FC = () => {
             </View>
             
             <View style={styles.formContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="Class Name"
-                placeholderTextColor="#cccccc"
-                value={formData.className}
-                onChangeText={(text) => setFormData({...formData, className: text})}
-              />
-              
-              <TextInput
-                style={styles.input}
-                placeholder="Instructor"
-                placeholderTextColor="#cccccc"
-                value={formData.instructor}
-                onChangeText={(text) => setFormData({...formData, instructor: text})}
-              />
-              
-              <TextInput
-                style={styles.input}
-                placeholder="Date (YYYY-MM-DD)"
-                placeholderTextColor="#cccccc"
-                value={formData.date}
-                onChangeText={(text) => setFormData({...formData, date: text})}
-              />
-              
-              <TextInput
-                style={styles.input}
-                placeholder="Time (HH:MM)"
-                placeholderTextColor="#cccccc"
-                value={formData.time}
-                onChangeText={(text) => setFormData({...formData, time: text})}
-              />
+              <ClassDropdown style={styles.classDropdown} />
               
               <TouchableOpacity 
-                style={styles.submitButton} 
+                style={[
+                  styles.submitButton,
+                  !selectedClassToBook && styles.submitButtonDisabled
+                ]} 
                 onPress={handleFormSubmit}
+                disabled={!selectedClassToBook}
               >
-                <Text style={styles.submitButtonText}>Book Class</Text>
+                <Text style={[
+                  styles.submitButtonText,
+                  !selectedClassToBook && styles.submitButtonTextDisabled
+                ]}>
+                  {selectedClassToBook ? 'Book '+ selectedClassToBook.name : 'Select a Class First'}
+                </Text>
               </TouchableOpacity>
             </View>
           </Animated.View>
@@ -491,6 +467,9 @@ const styles = StyleSheet.create({
   formContainer: {
     padding: 20,
   },
+  classDropdown: {
+    marginBottom: 20,
+  },
   input: {
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 10,
@@ -523,5 +502,12 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 2,
+  },
+  submitButtonDisabled: {
+    backgroundColor: 'rgba(233, 99, 21, 0.3)',
+    opacity: 0.6,
+  },
+  submitButtonTextDisabled: {
+    color: '#cccccc',
   },
 }); 
