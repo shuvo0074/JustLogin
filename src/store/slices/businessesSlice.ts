@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { businessService } from '../../services/businessService';
-import { Business, BusinessesResponse, BusinessesState } from '../../types/business';
+import { Business, BusinessesResponse, BusinessesState, Class } from '../../types/business';
 
 // Initial state
 const initialState: BusinessesState = {
@@ -12,6 +12,9 @@ const initialState: BusinessesState = {
   limit: 20,
   hasMore: true,
   selectedBusiness: null,
+  availableClasses: [],
+  classesLoading: false,
+  classesError: null,
 };
 
 // Async thunks
@@ -91,6 +94,15 @@ export const fetchBusinessesWithDelay = createAsyncThunk(
   }
 );
 
+// Fetch classes for a specific business
+export const fetchClasses = createAsyncThunk(
+  'businesses/fetchClasses',
+  async (businessId: string): Promise<Class[]> => {
+    const response = await businessService.fetchClasses(businessId);
+    return response;
+  }
+);
+
 // Slice
 const businessesSlice = createSlice({
   name: 'businesses',
@@ -129,6 +141,9 @@ const businessesSlice = createSlice({
     },
     setSelectedBusiness: (state, action: PayloadAction<Business | null>) => {
       state.selectedBusiness = action.payload;
+      // Clear previous classes when business changes
+      state.availableClasses = [];
+      state.classesError = null;
     },
   },
   extraReducers: (builder) => {
@@ -294,6 +309,22 @@ const businessesSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message || 'Failed to fetch businesses';
       });
+
+    // Fetch classes
+    builder
+      .addCase(fetchClasses.pending, (state) => {
+        state.classesLoading = true;
+        state.classesError = null;
+      })
+      .addCase(fetchClasses.fulfilled, (state, action) => {
+        state.classesLoading = false;
+        state.availableClasses = action.payload;
+        state.classesError = null;
+      })
+      .addCase(fetchClasses.rejected, (state, action) => {
+        state.classesLoading = false;
+        state.classesError = action.error.message || 'Failed to fetch classes';
+      });
   },
 });
 
@@ -320,5 +351,8 @@ export const selectBusinessesHasMore = (state: { businesses: BusinessesState }) 
 export const selectBusinessById = (id: string) => (state: { businesses: BusinessesState }) => 
   state.businesses.businesses.find(business => business.id === id);
 export const selectSelectedBusiness = (state: { businesses: BusinessesState }) => state.businesses.selectedBusiness;
+export const selectAvailableClasses = (state: { businesses: BusinessesState }) => state.businesses.availableClasses;
+export const selectClassesLoading = (state: { businesses: BusinessesState }) => state.businesses.classesLoading;
+export const selectClassesError = (state: { businesses: BusinessesState }) => state.businesses.classesError;
 
 export default businessesSlice.reducer;

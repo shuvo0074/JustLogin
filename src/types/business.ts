@@ -13,6 +13,21 @@ export interface Business {
   userId: string;
 }
 
+export interface Class {
+  id: string;
+  name: string;
+  description?: string;
+  instructor?: string;
+  startTime: string;
+  endTime: string;
+  date: string;
+  capacity: number;
+  bookedCount: number;
+  businessId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface BusinessesResponse {
   businesses: Business[];
   total: number;
@@ -29,4 +44,7 @@ export interface BusinessesState {
   limit: number;
   hasMore: boolean;
   selectedBusiness: Business | null;
+  availableClasses: Class[];
+  classesLoading: boolean;
+  classesError: string | null;
 }

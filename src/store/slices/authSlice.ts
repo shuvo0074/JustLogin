@@ -151,7 +151,7 @@ export const checkAuthStatus = createAsyncThunk(
     } catch (error) {
       // If UNAUTHORIZED error, dispatch logout to clear state
       if (error instanceof Error && error.message === 'UNAUTHORIZED') {
-        console.log('User unauthorized, logging out');
+        // console.log('User unauthorized, logging out');
         dispatch(logout());
         return null;
       }

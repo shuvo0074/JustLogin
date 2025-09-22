@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '../config/env';
-import { Business, BusinessesResponse } from '../types/business';
+import { Business, BusinessesResponse, Class } from '../types/business';
 
 // Business service for business-related API calls
 class BusinessService {
@@ -11,7 +11,7 @@ class BusinessService {
   private async getStoredToken(): Promise<string | null> {
     try {
       const token = await AsyncStorage.getItem(this.tokenKey);
-      console.log('Retrieved token from storage:', token ? 'Token exists' : 'No token found');
+      // console.log('Retrieved token from storage:', token ? 'Token exists' : 'No token found');
       return token;
     } catch (error) {
       console.error('Error getting stored token:', error);
@@ -46,17 +46,17 @@ class BusinessService {
   // Fetch user businesses from API
   async fetchBusinesses(page: number = 1, limit: number = 20): Promise<BusinessesResponse> {
     try {
-      console.log('Fetching businesses with page:', page, 'limit:', limit);
+      // console.log('Fetching businesses with page:', page, 'limit:', limit);
 
       // Validate token before making API call
       const token = await this.validateToken();
-      console.log('Token validated successfully', token);
+      // console.log('Token validated successfully', token);
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
 
       const url = `${this.baseUrl}/businesses?page=${page}&limit=${limit}`;
-      console.log('Making request to:', url);
+      // console.log('Making request to:', url);
 
       const response = await fetch(url, {
         method: 'GET',
@@ -67,8 +67,8 @@ class BusinessService {
         signal: controller.signal,
       });
 
-      console.log('Response status:', response.status);
-      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+      // console.log('Response status:', response.status);
+      // console.log('Response headers:', Object.fromEntries(response.headers.entries()));
 
       clearTimeout(timeoutId);
 
@@ -78,7 +78,7 @@ class BusinessService {
 
         if (response.status === 401) {
           // Token is invalid, clear stored data
-          console.log('Authentication failed, clearing stored data');
+          // console.log('Authentication failed, clearing stored data');
           await this.clearStoredData();
           throw new Error('Authentication failed. Please login again.');
         }
@@ -86,7 +86,7 @@ class BusinessService {
       }
 
       const data = await response.json();
-      console.log('Businesses API Response:', data);
+      // console.log('Businesses API Response:', data);
 
       // Extract businesses data from API response
       const businesses: Business[] = data || data?.businesses || [];
@@ -346,6 +346,92 @@ class BusinessService {
         }
         if (error.message.includes('fetch')) {
           throw new Error('Unable to connect to server. Please check your network connection.');
+        }
+      }
+
+      throw error;
+    }
+  }
+
+  // Fetch classes for a specific business
+  async fetchClasses(businessId: string): Promise<Class[]> {
+    try {
+      console.log('Fetching classes for business:', businessId);
+
+      // Validate token before making API call
+      const token = await this.validateToken();
+      // console.log('Token validated successfully for classes fetch');
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
+      const url = `${this.baseUrl}/${businessId}/classes`;
+      console.log('Making request to:', url);
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        signal: controller.signal,
+      });
+
+      console.log('Classes response status:', response.status);
+      console.log('Classes response headers:', Object.fromEntries(response.headers.entries()));
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Classes API Error Response:', errorText);
+
+        if (response.status === 401) {
+          // Token is invalid, clear stored data
+          // console.log('Authentication failed for classes fetch, clearing stored data');
+          await this.clearStoredData();
+          throw new Error('Authentication failed. Please login again.');
+        }
+        throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log('Classes API Response:', data);
+
+      // Extract classes data from API response
+      const classes: Class[] = data?.data || data?.classes || data || [];
+      
+      // Ensure each class has the required fields
+      const formattedClasses: Class[] = classes.map((classItem: any) => ({
+        id: classItem.id || Date.now().toString(),
+        name: classItem.name || 'Unnamed Class',
+        description: classItem.description,
+        instructor: classItem.instructor,
+        startTime: classItem.startTime || classItem.start_time,
+        endTime: classItem.endTime || classItem.end_time,
+        date: classItem.date,
+        capacity: classItem.capacity || 0,
+        bookedCount: classItem.bookedCount || classItem.booked_count || 0,
+        businessId: businessId,
+        createdAt: classItem.createdAt || classItem.created_at || new Date().toISOString(),
+        updatedAt: classItem.updatedAt || classItem.updated_at || new Date().toISOString(),
+      }));
+
+      console.log('Successfully fetched classes:', formattedClasses);
+      return formattedClasses;
+    } catch (error) {
+      console.error('Fetch classes error:', error);
+
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          throw new Error('Request timed out. Please check your internet connection.');
+        }
+        if (error.message.includes('fetch')) {
+          throw new Error('Unable to connect to server. Please check your network connection.');
+        }
+        // Re-throw validation errors
+        if (error.message.includes('authentication token')) {
+          throw error;
         }
       }
 

@@ -169,8 +169,6 @@ class AuthService {
       });
       const data = await response.json()
 
-      console.log(data, "===");
-
       clearTimeout(timeoutId);
 
       if (!response.ok) {
@@ -191,7 +189,7 @@ class AuthService {
         updatedAt: data.data.user?.updated_at || data.data.updated_at || new Date().toISOString(),
       };
 
-      console.log('User data from login response:', user);
+      // console.log('User data from login response:', user);
 
       const authResponse: AuthResponse = {
         user,
@@ -332,14 +330,14 @@ class AuthService {
 
       // Fetch fresh user data from profile API
       const userProfile = await this.fetchUserProfile();
-      console.log('Returning profile data from API:', userProfile);
+      // console.log('Returning profile data from API:', userProfile);
       return userProfile;
     } catch (error) {
       console.error('Get current user error:', error);
       // If API fails, fall back to stored user data
       try {
         const storedUser = await this.getStoredUser();
-        console.log('Falling back to stored user data:', storedUser);
+        // console.log('Falling back to stored user data:', storedUser);
         return storedUser;
       } catch (fallbackError) {
         console.error('Fallback to stored user failed:', fallbackError);

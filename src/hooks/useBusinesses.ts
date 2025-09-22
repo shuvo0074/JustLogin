@@ -17,7 +17,6 @@ export const useBusinesses = () => {
   // Fetch businesses when user becomes authenticated
   useEffect(() => {
     if (isAuthenticated && user && businesses.length === 0 && !isLoading) {
-      console.log('User authenticated, fetching businesses with delay...');
       dispatch(fetchBusinessesWithDelay({ page: 1, limit: 20, delay: 1500 }));
     }
   }, [isAuthenticated, user, businesses.length, isLoading, dispatch]);

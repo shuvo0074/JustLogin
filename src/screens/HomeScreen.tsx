@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useBusinessClasses } from '../hooks/useBusinessClasses';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { PageTitle } from '../components/PageTitle';
 import BusinessDropdown from '../components/BusinessDropdown';
@@ -22,6 +23,12 @@ import BusinessDropdown from '../components/BusinessDropdown';
 export const HomeScreen: React.FC = () => {
   const { user, isLoading } = useAuth();
   const { t } = useLanguage();
+  const { availableClasses, classesLoading, classesError } = useBusinessClasses();
+  
+  // Debug: Log classes data
+  // console.log('Available classes:', availableClasses);
+  // console.log('Classes loading:', classesLoading);
+  // console.log('Classes error:', classesError);
   
   // State for popup and animation
   const [isPopupVisible, setIsPopupVisible] = useState(false);
@@ -60,7 +67,7 @@ export const HomeScreen: React.FC = () => {
 
   const handleFormSubmit = () => {
     // Handle form submission here
-    console.log('Form submitted:', formData);
+    // console.log('Form submitted:', formData);
     togglePopup();
     // Reset form
     setFormData({
