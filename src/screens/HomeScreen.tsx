@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -7,6 +7,10 @@ import {
   ScrollView,
   Text,
   Dimensions,
+  TouchableOpacity,
+  Animated,
+  TextInput,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../hooks/useAuth';
@@ -18,10 +22,54 @@ import BusinessDropdown from '../components/BusinessDropdown';
 export const HomeScreen: React.FC = () => {
   const { user, isLoading } = useAuth();
   const { t } = useLanguage();
+  
+  // State for popup and animation
+  const [isPopupVisible, setIsPopupVisible] = useState(false);
+  const [animationValue] = useState(new Animated.Value(0));
+  const [formData, setFormData] = useState({
+    className: '',
+    instructor: '',
+    date: '',
+    time: '',
+  });
 
   if (isLoading) {
     return <LoadingSpinner message={t.loading} />;
   }
+
+  const togglePopup = () => {
+    if (isPopupVisible) {
+      // Close animation
+      Animated.timing(animationValue, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: false,
+      }).start(() => {
+        setIsPopupVisible(false);
+      });
+    } else {
+      // Open animation
+      setIsPopupVisible(true);
+      Animated.timing(animationValue, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: false,
+      }).start();
+    }
+  };
+
+  const handleFormSubmit = () => {
+    // Handle form submission here
+    console.log('Form submitted:', formData);
+    togglePopup();
+    // Reset form
+    setFormData({
+      className: '',
+      instructor: '',
+      date: '',
+      time: '',
+    });
+  };
 
   // Sample gym data
   const gymData = {
@@ -62,9 +110,18 @@ export const HomeScreen: React.FC = () => {
       
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
 
-        {/* Upcoming Classes */}
+        {/* My Bookings */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t.upcomingClasses}</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{t.upcomingClasses}</Text>
+            <TouchableOpacity 
+              style={styles.plusButton} 
+              onPress={togglePopup}
+              testID="plus-button"
+            >
+              <Text style={styles.plusButtonText}>+</Text>
+            </TouchableOpacity>
+          </View>
           {gymData.upcomingClasses.map((classItem, index) => (
             <View key={index} style={styles.classItem}>
               <View style={styles.classInfo}>
@@ -86,6 +143,87 @@ export const HomeScreen: React.FC = () => {
           ))}
         </View>
       </ScrollView>
+
+      {/* Animated Popup Modal */}
+      <Modal
+        visible={isPopupVisible}
+        transparent={true}
+        animationType="none"
+        onRequestClose={togglePopup}
+      >
+        <View style={styles.modalOverlay}>
+          <Animated.View 
+            style={[
+              styles.popupContainer,
+              {
+                transform: [
+                  {
+                    scale: animationValue.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.3, 1],
+                    }),
+                  },
+                  {
+                    translateY: animationValue.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [100, 0],
+                    }),
+                  },
+                ],
+                opacity: animationValue,
+              },
+            ]}
+          >
+            <View style={styles.popupHeader}>
+              <Text style={styles.popupTitle}>Book New Class</Text>
+              <TouchableOpacity onPress={togglePopup} style={styles.closeButton}>
+                <Text style={styles.closeButtonText}>×</Text>
+              </TouchableOpacity>
+            </View>
+            
+            <View style={styles.formContainer}>
+              <TextInput
+                style={styles.input}
+                placeholder="Class Name"
+                placeholderTextColor="#cccccc"
+                value={formData.className}
+                onChangeText={(text) => setFormData({...formData, className: text})}
+              />
+              
+              <TextInput
+                style={styles.input}
+                placeholder="Instructor"
+                placeholderTextColor="#cccccc"
+                value={formData.instructor}
+                onChangeText={(text) => setFormData({...formData, instructor: text})}
+              />
+              
+              <TextInput
+                style={styles.input}
+                placeholder="Date (YYYY-MM-DD)"
+                placeholderTextColor="#cccccc"
+                value={formData.date}
+                onChangeText={(text) => setFormData({...formData, date: text})}
+              />
+              
+              <TextInput
+                style={styles.input}
+                placeholder="Time (HH:MM)"
+                placeholderTextColor="#cccccc"
+                value={formData.time}
+                onChangeText={(text) => setFormData({...formData, time: text})}
+              />
+              
+              <TouchableOpacity 
+                style={styles.submitButton} 
+                onPress={handleFormSubmit}
+              >
+                <Text style={styles.submitButtonText}>Book Class</Text>
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -145,14 +283,47 @@ const styles = StyleSheet.create({
     elevation: 8,
     overflow: 'hidden',
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: '#ffffff',
-    marginBottom: 15,
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 3,
+    flex: 1,
+  },
+  plusButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: 3,
+    borderColor: 'rgba(233, 99, 21, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+    paddingBottom: 3
+  },
+  plusButtonText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#e96315',
+    textShadowColor: 'rgba(0, 0, 0, 0.8)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
   },
   statsGrid: {
     flexDirection: 'row',
@@ -252,6 +423,95 @@ const styles = StyleSheet.create({
   },
   achievementText: {
     fontSize: 14,
+    color: '#ffffff',
+    textShadowColor: 'rgba(0, 0, 0, 0.8)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  // Modal and Popup Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  popupContainer: {
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+    borderRadius: 20,
+    borderWidth: 3,
+    borderColor: 'rgba(233, 99, 21, 0.8)',
+    width: '100%',
+    maxWidth: 400,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 10,
+    },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 20,
+  },
+  popupHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(233, 99, 21, 0.3)',
+  },
+  popupTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    textShadowColor: 'rgba(0, 0, 0, 0.8)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
+  },
+  closeButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(233, 99, 21, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  closeButtonText: {
+    fontSize: 20,
+    color: '#e96315',
+    fontWeight: 'bold',
+  },
+  formContainer: {
+    padding: 20,
+  },
+  input: {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 10,
+    padding: 15,
+    marginBottom: 15,
+    fontSize: 16,
+    color: '#ffffff',
+    borderWidth: 1,
+    borderColor: 'rgba(233, 99, 21, 0.3)',
+  },
+  submitButton: {
+    backgroundColor: 'rgba(233, 99, 21, 0.8)',
+    borderRadius: 10,
+    padding: 15,
+    alignItems: 'center',
+    marginTop: 10,
+    shadowColor: '#e96315',
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  submitButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
     color: '#ffffff',
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
     textShadowOffset: { width: 1, height: 1 },
