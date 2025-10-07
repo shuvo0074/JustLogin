@@ -20,6 +20,7 @@ import { useBusinessClasses } from '../hooks/useBusinessClasses';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectSelectedClassToBook, bookClass } from '../store/slices/businessesSlice';
 import { selectSelectedBusiness } from '../store/slices/businessesSlice';
+import { setUser } from '../store/slices/authSlice';
 import { authService } from '../services/authService';
 import type { AppDispatch } from '../store';
 import { LoadingSpinner } from '../components/LoadingSpinner';
@@ -106,7 +107,8 @@ export const HomeScreen: React.FC = () => {
           const updatedUser = await authService.fetchUserProfilePublic();
           if (updatedUser) {
             console.log('User profile updated after booking:', updatedUser);
-            // You might want to dispatch an action to update the user in the store
+            // Dispatch the updated user to the auth store
+            dispatch(setUser(updatedUser));
           }
         } catch (profileError) {
           console.error('Failed to fetch updated user profile:', profileError);

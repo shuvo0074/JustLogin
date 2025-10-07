@@ -205,6 +205,9 @@ const authSlice = createSlice({
       const field = action.payload;
       state.passwordVisibility.signup[field] = !state.passwordVisibility.signup[field];
     },
+    setUser: (state, action: PayloadAction<User | null>) => {
+      state.user = action.payload;
+    },
   },
   extraReducers: (builder) => {
     // Login
@@ -285,6 +288,7 @@ export const {
   clearSignupForm,
   toggleLoginPasswordVisibility,
   toggleSignupPasswordVisibility,
+  setUser,
 } = authSlice.actions;
 
 // Export selectors
