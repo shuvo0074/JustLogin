@@ -225,14 +225,14 @@ export const HomeScreen: React.FC = () => {
         </View>
 
         {/* Recent Achievements */}
-        <View style={styles.section}>
+        {/* <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t.recentAchievements}</Text>
           {gymData.recentAchievements.map((achievement, index) => (
             <View key={index} style={styles.achievementItem}>
               <Text style={styles.achievementText}>🏆 {achievement}</Text>
             </View>
           ))}
-        </View>
+        </View> */}
       </ScrollView>
 
       {/* Animated Popup Modal */}
