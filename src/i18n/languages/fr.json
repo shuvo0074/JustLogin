@@ -40,7 +40,16 @@
     "with": "avec",
     "tomorrow": "Demain",
     "wednesday": "Mercredi",
-    "friday": "Vendredi"
+    "friday": "Vendredi",
+    "noBookedClasses": "Aucun cours réservé pour le moment",
+    "noBookedClassesDescription": "Réservez votre premier cours pour commencer !",
+    "bookedClass": "Cours Réservé",
+    "schedule": "Horaire",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "notes": "Notes",
+    "notesPlaceholder": "Ajoutez des notes pour ce cours...",
+    "notesRequired": "Les notes sont requises pour réserver un cours"
   },
   "profile": {
     "title": "Profil",

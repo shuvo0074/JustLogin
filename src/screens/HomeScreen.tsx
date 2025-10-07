@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -11,13 +11,17 @@ import {
   Animated,
   TextInput,
   Modal,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useBusinessClasses } from '../hooks/useBusinessClasses';
-import { useSelector } from 'react-redux';
-import { selectSelectedClassToBook } from '../store/slices/businessesSlice';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectSelectedClassToBook, bookClass } from '../store/slices/businessesSlice';
+import { selectSelectedBusiness } from '../store/slices/businessesSlice';
+import { authService } from '../services/authService';
+import type { AppDispatch } from '../store';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { PageTitle } from '../components/PageTitle';
 import BusinessDropdown from '../components/BusinessDropdown';
@@ -26,18 +30,26 @@ import ClassDropdown from '../components/ClassDropdown';
 export const HomeScreen: React.FC = () => {
   const { user, isLoading } = useAuth();
   const { t } = useLanguage();
+  const dispatch = useDispatch<AppDispatch>();
   const { availableClasses, classesLoading, classesError } = useBusinessClasses();
   const selectedClassToBook = useSelector(selectSelectedClassToBook);
-  
+  const selectedBusiness = useSelector(selectSelectedBusiness);
+
   // Debug: Log classes data
   // console.log('Available classes:', availableClasses);
   // console.log('Classes loading:', classesLoading);
   // console.log('Classes error:', classesError);
   // console.log('Selected class to book:', selectedClassToBook);
-  
+
   // State for popup and animation
   const [isPopupVisible, setIsPopupVisible] = useState(false);
   const [animationValue] = useState(new Animated.Value(0));
+  const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    console.log(user, "-=-==--=user");
+    
+  }, [user])
 
   if (isLoading) {
     return <LoadingSpinner message={t.loading} />;
@@ -52,6 +64,8 @@ export const HomeScreen: React.FC = () => {
         useNativeDriver: false,
       }).start(() => {
         setIsPopupVisible(false);
+        // Clear notes when closing
+        setNotes('');
       });
     } else {
       // Open animation
@@ -64,15 +78,50 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
-  const handleFormSubmit = () => {
-    // Handle form submission here
-    // console.log('Form submitted:', selectedClassToBook);
-    if (selectedClassToBook) {
-      // Here you would typically make an API call to book the class
-      // For now, we'll just log the selected class
-      console.log('Booking class:', selectedClassToBook);
+  const handleFormSubmit = async () => {
+    if (!selectedClassToBook || !selectedBusiness) {
+      Alert.alert('Error', 'Please select a class and business first.');
+      return;
     }
-    togglePopup();
+
+    if (!notes.trim()) {
+      Alert.alert('Error', t.notesRequired);
+      return;
+    }
+
+    try {
+      // Dispatch the bookClass action
+      const result = await dispatch(bookClass({
+        businessId: selectedBusiness.id,
+        classId: selectedClassToBook.id,
+        notes: notes.trim()
+      }));
+
+      if (bookClass.fulfilled.match(result)) {
+        // Booking successful - close popup and refresh user profile
+        togglePopup();
+
+        // Fetch updated user profile
+        try {
+          const updatedUser = await authService.fetchUserProfilePublic();
+          if (updatedUser) {
+            console.log('User profile updated after booking:', updatedUser);
+            // You might want to dispatch an action to update the user in the store
+          }
+        } catch (profileError) {
+          console.error('Failed to fetch updated user profile:', profileError);
+        }
+
+        Alert.alert('Success', `Successfully booked ${selectedClassToBook.name}!`);
+      } else {
+        // Booking failed - show error
+        const errorMessage = result.error?.message || 'Failed to book class. Please try again.';
+        Alert.alert('Booking Failed', errorMessage);
+      }
+    } catch (error) {
+      console.error('Booking error:', error);
+      Alert.alert('Error', 'An unexpected error occurred. Please try again.');
+    }
   };
 
   // Sample gym data
@@ -86,16 +135,45 @@ export const HomeScreen: React.FC = () => {
       time: '18:30',
       instructor: 'Sarah M.',
     },
-    upcomingClasses: [
-      { name: 'Yoga Flow', time: '19:00', day: t.tomorrow },
-      { name: 'Strength Training', time: '07:00', day: t.wednesday },
-      { name: 'Cardio Blast', time: '17:30', day: t.friday },
-    ],
     recentAchievements: [
       'Completed 5K run',
       'New bench press PR',
       '30-day streak!',
     ],
+  };
+
+  // Format schedule date for display
+  const formatSchedule = (schedule: string) => {
+    try {
+      const date = new Date(schedule);
+      const now = new Date();
+      const diffTime = date.getTime() - now.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays === 0) {
+        return t.today || 'Today';
+      } else if (diffDays === 1) {
+        return t.tomorrow;
+      } else if (diffDays === -1) {
+        return t.yesterday || 'Yesterday';
+      } else {
+        return date.toLocaleDateString();
+      }
+    } catch (error) {
+      console.error('Error formatting schedule:', error);
+      return schedule;
+    }
+  };
+
+  // Format schedule time for display
+  const formatScheduleTime = (schedule: string) => {
+    try {
+      const date = new Date(schedule);
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch (error) {
+      console.error('Error formatting schedule time:', error);
+      return schedule;
+    }
   };
 
   return (
@@ -111,30 +189,37 @@ export const HomeScreen: React.FC = () => {
           <BusinessDropdown style={styles.businessDropdown} />
         </View>
       </ImageBackground>
-      
+
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
 
         {/* My Bookings */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>{t.upcomingClasses}</Text>
-            <TouchableOpacity 
-              style={styles.plusButton} 
+            <TouchableOpacity
+              style={styles.plusButton}
               onPress={togglePopup}
               testID="plus-button"
             >
               <Text style={styles.plusButtonText}>+</Text>
             </TouchableOpacity>
           </View>
-          {gymData.upcomingClasses.map((classItem, index) => (
-            <View key={index} style={styles.classItem}>
-              <View style={styles.classInfo}>
-                <Text style={styles.className}>{classItem.name}</Text>
-                <Text style={styles.classDay}>{classItem.day}</Text>
+          {user?.booked_classes && user.booked_classes.length > 0 ? (
+            user.booked_classes.map((bookedClass, index) => (
+              <View key={bookedClass.id} style={styles.classItem}>
+                <View style={styles.classInfo}>
+                  <Text style={styles.className}>{bookedClass.name}</Text>
+                  <Text style={styles.classDay}>{formatSchedule(bookedClass.schedule)}</Text>
+                </View>
+                <Text style={styles.classTime}>{formatScheduleTime(bookedClass.schedule)}</Text>
               </View>
-              <Text style={styles.classTime}>{classItem.time}</Text>
+            ))
+          ) : (
+            <View style={styles.emptyStateContainer}>
+              <Text style={styles.emptyStateTitle}>{t.noBookedClasses}</Text>
+              <Text style={styles.emptyStateDescription}>{t.noBookedClassesDescription}</Text>
             </View>
-          ))}
+          )}
         </View>
 
         {/* Recent Achievements */}
@@ -156,7 +241,7 @@ export const HomeScreen: React.FC = () => {
         onRequestClose={togglePopup}
       >
         <View style={styles.modalOverlay}>
-          <Animated.View 
+          <Animated.View
             style={[
               styles.popupContainer,
               {
@@ -184,23 +269,36 @@ export const HomeScreen: React.FC = () => {
                 <Text style={styles.closeButtonText}>×</Text>
               </TouchableOpacity>
             </View>
-            
+
             <View style={styles.formContainer}>
               <ClassDropdown style={styles.classDropdown} />
-              
-              <TouchableOpacity 
+
+              <TextInput
+                style={styles.notesInput}
+                placeholder={t.notesPlaceholder}
+                placeholderTextColor="#cccccc"
+                value={notes}
+                onChangeText={setNotes}
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+              />
+
+              <TouchableOpacity
                 style={[
                   styles.submitButton,
-                  !selectedClassToBook && styles.submitButtonDisabled
-                ]} 
+                  (!selectedClassToBook || !notes.trim()) && styles.submitButtonDisabled
+                ]}
                 onPress={handleFormSubmit}
-                disabled={!selectedClassToBook}
+                disabled={!selectedClassToBook || !notes.trim()}
               >
                 <Text style={[
                   styles.submitButtonText,
-                  !selectedClassToBook && styles.submitButtonTextDisabled
+                  (!selectedClassToBook || !notes.trim()) && styles.submitButtonTextDisabled
                 ]}>
-                  {selectedClassToBook ? 'Book '+ selectedClassToBook.name : 'Select a Class First'}
+                  {!selectedClassToBook ? 'Select a Class First' :
+                    !notes.trim() ? 'Add Notes to Book' :
+                      'Book ' + selectedClassToBook.name}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -470,6 +568,17 @@ const styles = StyleSheet.create({
   classDropdown: {
     marginBottom: 20,
   },
+  notesInput: {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 10,
+    padding: 15,
+    marginBottom: 20,
+    fontSize: 16,
+    color: '#ffffff',
+    borderWidth: 1,
+    borderColor: 'rgba(233, 99, 21, 0.3)',
+    minHeight: 80,
+  },
   input: {
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 10,
@@ -509,5 +618,29 @@ const styles = StyleSheet.create({
   },
   submitButtonTextDisabled: {
     color: '#cccccc',
+  },
+  emptyStateContainer: {
+    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyStateTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    textAlign: 'center',
+    marginBottom: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.8)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  emptyStateDescription: {
+    fontSize: 14,
+    color: '#cccccc',
+    textAlign: 'center',
+    lineHeight: 20,
+    textShadowColor: 'rgba(0, 0, 0, 0.8)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
   },
 }); 

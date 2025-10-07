@@ -40,7 +40,16 @@
     "with": "with",
     "tomorrow": "Tomorrow",
     "wednesday": "Wednesday",
-    "friday": "Friday"
+    "friday": "Friday",
+    "noBookedClasses": "No booked classes yet",
+    "noBookedClassesDescription": "Book your first class to get started!",
+    "bookedClass": "Booked Class",
+    "schedule": "Schedule",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "notes": "Notes",
+    "notesPlaceholder": "Add any notes for this class...",
+    "notesRequired": "Notes are required to book a class"
   },
   "profile": {
     "title": "Profile",

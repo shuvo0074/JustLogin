@@ -1,9 +1,18 @@
+export interface BookedClass {
+  id: number;
+  class_id: number;
+  name: string;
+  schedule: string;
+}
+
 export interface User {
   id: string;
   email: string;
   name: string;
+  role?: string;
   createdAt: string;
   updatedAt: string;
+  booked_classes?: BookedClass[];
 }
 
 export interface LoginCredentials {

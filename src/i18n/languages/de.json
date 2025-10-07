@@ -40,7 +40,16 @@
     "with": "mit",
     "tomorrow": "Morgen",
     "wednesday": "Mittwoch",
-    "friday": "Freitag"
+    "friday": "Freitag",
+    "noBookedClasses": "Noch keine gebuchten Klassen",
+    "noBookedClassesDescription": "Buchen Sie Ihre erste Klasse, um loszulegen!",
+    "bookedClass": "Gebuchte Klasse",
+    "schedule": "Zeitplan",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "notes": "Notizen",
+    "notesPlaceholder": "Fügen Sie Notizen zu dieser Klasse hinzu...",
+    "notesRequired": "Notizen sind erforderlich, um eine Klasse zu buchen"
   },
   "profile": {
     "title": "Profil",

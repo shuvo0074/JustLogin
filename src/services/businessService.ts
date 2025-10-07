@@ -438,6 +438,87 @@ class BusinessService {
       throw error;
     }
   }
+
+  // Book a class
+  async bookClass(businessId: string, classId: string, notes: string): Promise<void> {
+    try {
+      console.log('Booking class:', classId, 'for business:', businessId);
+
+      // Validate token before making API call
+      const token = await this.validateToken();
+      console.log('Token validated successfully for class booking');
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
+      const url = `${this.baseUrl}/${businessId}/classes/${classId}/book`;
+      console.log('Making request to:', url);
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          notes: notes
+        }),
+        signal: controller.signal,
+      });
+
+      console.log('Book class response status:', response.status);
+      console.log('Book class response headers:', Object.fromEntries(response.headers.entries()));
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Book class API Error Response:', errorText);
+
+        if (response.status === 401) {
+          // Token is invalid, clear stored data
+          console.log('Authentication failed for class booking, clearing stored data');
+          await this.clearStoredData();
+          throw new Error('Authentication failed. Please login again.');
+        }
+        
+        // Try to parse error message from response
+        let errorMessage = `Failed to book class. Status: ${response.status}`;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorData.error || errorMessage;
+        } catch (parseError) {
+          // If JSON parsing fails, use the raw error text
+          if (errorText) {
+            errorMessage = errorText;
+          }
+        }
+        
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      console.log('Book class API Response:', data);
+      console.log('Successfully booked class');
+    } catch (error) {
+      console.error('Book class error:', error);
+
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          throw new Error('Request timed out. Please check your internet connection.');
+        }
+        if (error.message.includes('fetch')) {
+          throw new Error('Unable to connect to server. Please check your network connection.');
+        }
+        // Re-throw validation errors
+        if (error.message.includes('authentication token')) {
+          throw error;
+        }
+      }
+
+      throw error;
+    }
+  }
 }
 
 export const businessService = new BusinessService();

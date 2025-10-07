@@ -104,6 +104,14 @@ export const fetchClasses = createAsyncThunk(
   }
 );
 
+// Book a class
+export const bookClass = createAsyncThunk(
+  'businesses/bookClass',
+  async ({ businessId, classId, notes }: { businessId: string; classId: string; notes: string }): Promise<void> => {
+    await businessService.bookClass(businessId, classId, notes);
+  }
+);
+
 // Slice
 const businessesSlice = createSlice({
   name: 'businesses',
@@ -330,6 +338,20 @@ const businessesSlice = createSlice({
       .addCase(fetchClasses.rejected, (state, action) => {
         state.classesLoading = false;
         state.classesError = action.error.message || 'Failed to fetch classes';
+      });
+
+    // Book class
+    builder
+      .addCase(bookClass.pending, (state) => {
+        // You could add a booking loading state here if needed
+      })
+      .addCase(bookClass.fulfilled, (state) => {
+        // Clear selected class after successful booking
+        state.selectedClassToBook = null;
+      })
+      .addCase(bookClass.rejected, (state, action) => {
+        // Error handling is done in the component with Alert
+        console.error('Book class failed:', action.error.message);
       });
   },
 });

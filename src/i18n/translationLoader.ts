@@ -47,6 +47,15 @@ export interface Translations {
     tomorrow: string;
     wednesday: string;
     friday: string;
+    noBookedClasses: string;
+    noBookedClassesDescription: string;
+    bookedClass: string;
+    schedule: string;
+    today: string;
+    yesterday: string;
+    notes: string;
+    notesPlaceholder: string;
+    notesRequired: string;
   };
   profile: {
     title: string;
@@ -160,6 +169,15 @@ export interface FlattenedTranslations {
   tomorrow: string;
   wednesday: string;
   friday: string;
+  noBookedClasses: string;
+  noBookedClassesDescription: string;
+  bookedClass: string;
+  schedule: string;
+  today: string;
+  yesterday: string;
+  notes: string;
+  notesPlaceholder: string;
+  notesRequired: string;
   
   // Profile Screen
   profileTitle: string;
@@ -267,6 +285,15 @@ export const flattenTranslations = (translations: Translations): FlattenedTransl
     tomorrow: translations.home.tomorrow,
     wednesday: translations.home.wednesday,
     friday: translations.home.friday,
+    noBookedClasses: translations.home.noBookedClasses,
+    noBookedClassesDescription: translations.home.noBookedClassesDescription,
+    bookedClass: translations.home.bookedClass,
+    schedule: translations.home.schedule,
+    today: translations.home.today,
+    yesterday: translations.home.yesterday,
+    notes: translations.home.notes,
+    notesPlaceholder: translations.home.notesPlaceholder,
+    notesRequired: translations.home.notesRequired,
     
     // Profile Screen
     profileTitle: translations.profile.title,

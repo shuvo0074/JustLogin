@@ -101,6 +101,7 @@ class AuthService {
 
       clearTimeout(timeoutId);
       const data = await response.json()
+      console.log(data, "-=-==--=signup data");
 
       if (!response.ok) {
         throw new Error(data.message || `HTTP error! status: ${response.status}`);
@@ -168,6 +169,9 @@ class AuthService {
         signal: controller.signal,
       });
       const data = await response.json()
+
+      console.log(data, "-=-==--=login data");
+
 
       clearTimeout(timeoutId);
 
@@ -256,6 +260,11 @@ class AuthService {
     }
   }
 
+  // Fetch user profile from API (public method)
+  async fetchUserProfilePublic(): Promise<User | null> {
+    return this.fetchUserProfile();
+  }
+
   // Fetch user profile from API
   private async fetchUserProfile(): Promise<User | null> {
     try {
@@ -279,6 +288,8 @@ class AuthService {
 
       clearTimeout(timeoutId);
       const data = await response.json();
+      console.log(data, "-=-==--=profile data");
+
 
       if (!response.ok) {
         if (response.status === 401) {
