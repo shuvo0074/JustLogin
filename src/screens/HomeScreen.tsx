@@ -46,6 +46,7 @@ export const HomeScreen: React.FC = () => {
   const [isPopupVisible, setIsPopupVisible] = useState(false);
   const [animationValue] = useState(new Animated.Value(0));
   const [notes, setNotes] = useState('');
+  const [isClassesExpanded, setIsClassesExpanded] = useState(false);
 
   useEffect(() => {
     console.log(user, "-=-==--=user");
@@ -223,19 +224,31 @@ export const HomeScreen: React.FC = () => {
           {isTrainerOrOwner ? (
             // Show classes where user is a trainer
             myClasses.length > 0 ? (
-              myClasses.map((cls) => (
-                <View key={cls.id} style={styles.classItem}>
-                  <View style={styles.classInfo}>
-                    <Text style={styles.className}>{cls.name}</Text>
-                    <Text style={styles.classDay}>
-                      {cls.schedule ? formatSchedule(cls.schedule) : formatSchedule(cls.date)}
+              <>
+                {(isClassesExpanded ? myClasses : myClasses.slice(0, 3)).map((cls) => (
+                  <View key={cls.id} style={styles.classItem}>
+                    <View style={styles.classInfo}>
+                      <Text style={styles.className}>{cls.name}</Text>
+                      <Text style={styles.classDay}>
+                        {cls.schedule ? formatSchedule(cls.schedule) : formatSchedule(cls.date)}
+                      </Text>
+                    </View>
+                    <Text style={styles.classTime}>
+                      {cls.schedule ? formatScheduleTime(cls.schedule) : formatScheduleTime(cls.startTime)}
                     </Text>
                   </View>
-                  <Text style={styles.classTime}>
-                    {cls.schedule ? formatScheduleTime(cls.schedule) : formatScheduleTime(cls.startTime)}
-                  </Text>
-                </View>
-              ))
+                ))}
+                {myClasses.length > 3 && (
+                  <TouchableOpacity
+                    style={styles.seeMoreButton}
+                    onPress={() => setIsClassesExpanded(!isClassesExpanded)}
+                  >
+                    <Text style={styles.seeMoreButtonText}>
+                      {isClassesExpanded ? 'See Less' : `See More (${myClasses.length - 3} more)`}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </>
             ) : (
               <View style={styles.emptyStateContainer}>
                 <Text style={styles.emptyStateTitle}>No Classes Assigned</Text>
@@ -247,15 +260,27 @@ export const HomeScreen: React.FC = () => {
           ) : (
             // Show booked classes for members
             user?.booked_classes && user.booked_classes.length > 0 ? (
-              user.booked_classes.map((bookedClass) => (
-                <View key={bookedClass.id} style={styles.classItem}>
-                  <View style={styles.classInfo}>
-                    <Text style={styles.className}>{bookedClass.name}</Text>
-                    <Text style={styles.classDay}>{formatSchedule(bookedClass.schedule)}</Text>
+              <>
+                {(isClassesExpanded ? user.booked_classes : user.booked_classes.slice(0, 3)).map((bookedClass) => (
+                  <View key={bookedClass.id} style={styles.classItem}>
+                    <View style={styles.classInfo}>
+                      <Text style={styles.className}>{bookedClass.name}</Text>
+                      <Text style={styles.classDay}>{formatSchedule(bookedClass.schedule)}</Text>
+                    </View>
+                    <Text style={styles.classTime}>{formatScheduleTime(bookedClass.schedule)}</Text>
                   </View>
-                  <Text style={styles.classTime}>{formatScheduleTime(bookedClass.schedule)}</Text>
-                </View>
-              ))
+                ))}
+                {user.booked_classes.length > 3 && (
+                  <TouchableOpacity
+                    style={styles.seeMoreButton}
+                    onPress={() => setIsClassesExpanded(!isClassesExpanded)}
+                  >
+                    <Text style={styles.seeMoreButtonText}>
+                      {isClassesExpanded ? 'See Less' : `See More (${user.booked_classes.length - 3} more)`}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </>
             ) : (
               <View style={styles.emptyStateContainer}>
                 <Text style={styles.emptyStateTitle}>{t.noBookedClasses}</Text>
@@ -682,6 +707,25 @@ const styles = StyleSheet.create({
     color: '#cccccc',
     textAlign: 'center',
     lineHeight: 20,
+    textShadowColor: 'rgba(0, 0, 0, 0.8)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  seeMoreButton: {
+    marginTop: 15,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    backgroundColor: 'rgba(233, 99, 21, 0.2)',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(233, 99, 21, 0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  seeMoreButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#e96315',
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 2,
