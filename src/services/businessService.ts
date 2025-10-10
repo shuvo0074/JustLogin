@@ -521,6 +521,76 @@ class BusinessService {
     }
   }
 
+  // Fetch trainers for a specific business
+  async fetchTrainers(businessId: string): Promise<any[]> {
+    try {
+      console.log('Fetching trainers for business:', businessId);
+
+      // Validate token before making API call
+      const token = await this.validateToken();
+      console.log('Token validated successfully for trainers fetch');
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
+      const url = `${this.baseUrl}/${businessId}/trainers`;
+      console.log('Making request to:', url);
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        signal: controller.signal,
+      });
+
+      console.log('Trainers response status:', response.status);
+      console.log('Trainers response headers:', Object.fromEntries(response.headers.entries()));
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Trainers API Error Response:', errorText);
+
+        if (response.status === 401) {
+          // Token is invalid, clear stored data
+          console.log('Authentication failed for trainers fetch, clearing stored data');
+          await this.clearStoredData();
+          throw new Error('Authentication failed. Please login again.');
+        }
+        throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log('Trainers API Response:', data);
+
+      // Extract trainers data from API response
+      const trainers = data?.data || data || [];
+
+      console.log('Successfully fetched trainers:', trainers);
+      return trainers;
+    } catch (error) {
+      console.error('Fetch trainers error:', error);
+
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          throw new Error('Request timed out. Please check your internet connection.');
+        }
+        if (error.message.includes('fetch')) {
+          throw new Error('Unable to connect to server. Please check your network connection.');
+        }
+        // Re-throw validation errors
+        if (error.message.includes('authentication token')) {
+          throw error;
+        }
+      }
+
+      throw error;
+    }
+  }
+
   // Create a new class
   async createClass(businessId: string, classData: {
     name: string;

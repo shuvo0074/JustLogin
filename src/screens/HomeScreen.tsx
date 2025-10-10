@@ -20,7 +20,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useBusinessClasses } from '../hooks/useBusinessClasses';
 import { useSelector, useDispatch } from 'react-redux';
-import { selectSelectedClassToBook, bookClass, createClass, fetchClasses } from '../store/slices/businessesSlice';
+import { selectSelectedClassToBook, bookClass, createClass, fetchClasses, fetchTrainers } from '../store/slices/businessesSlice';
 import { selectSelectedBusiness } from '../store/slices/businessesSlice';
 import { setUser } from '../store/slices/authSlice';
 import { authService } from '../services/authService';
@@ -57,7 +57,7 @@ export const HomeScreen: React.FC = () => {
   const [classCapacity, setClassCapacity] = useState('');
   const [classPrice, setClassPrice] = useState('');
   const [classDescription, setClassDescription] = useState('');
-  
+
   // Custom date-time picker state
   const [showDateTimePicker, setShowDateTimePicker] = useState(false);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
@@ -68,8 +68,16 @@ export const HomeScreen: React.FC = () => {
 
   useEffect(() => {
     console.log(user, "-=-==--=user");
-    
+
   }, [user])
+
+  // Fetch trainers when component mounts if user is owner
+  useEffect(() => {
+    if (user?.role === 'owner' && selectedBusiness) {
+      console.log('Fetching trainers for owner, business:', selectedBusiness.id);
+      dispatch(fetchTrainers(selectedBusiness.id));
+    }
+  }, [user, selectedBusiness, dispatch]);
 
   if (isLoading) {
     return <LoadingSpinner message={t.loading} />;
@@ -112,7 +120,7 @@ export const HomeScreen: React.FC = () => {
 
   // Generate years (current year + next 5 years)
   const years = Array.from({ length: 6 }, (_, i) => new Date().getFullYear() + i);
-  
+
   // Month names
   const months = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -126,10 +134,10 @@ export const HomeScreen: React.FC = () => {
 
   // Generate days for selected month
   const days = Array.from({ length: getDaysInMonth(selectedYear, selectedMonth) }, (_, i) => i + 1);
-  
+
   // Generate hours (0-23)
   const hours = Array.from({ length: 24 }, (_, i) => i);
-  
+
   // Generate minutes (0, 15, 30, 45)
   const minutes = [0, 15, 30, 45];
 
@@ -168,7 +176,7 @@ export const HomeScreen: React.FC = () => {
   // Format date for display
   const formatDateTimeDisplay = (isoString: string) => {
     if (!isoString) return 'Select Date & Time';
-    
+
     try {
       const date = new Date(isoString);
       const dateStr = date.toLocaleDateString('en-US', {
@@ -366,10 +374,10 @@ export const HomeScreen: React.FC = () => {
   const isTrainerOrOwner = user?.role === 'trainer' || user?.role === 'owner' || user?.role === 'business_admin';
 
   // Filter classes for trainers/owners to show only their classes
-  const myClasses = isTrainerOrOwner 
+  const myClasses = isTrainerOrOwner
     ? availableClasses.filter(cls =>
-        cls.trainers?.some(tr => tr.id === parseInt(user?.id || '0'))
-      )
+      cls.trainers?.some(tr => tr.id === parseInt(user?.id || '0'))
+    )
     : [];
 
   return (
@@ -492,7 +500,7 @@ export const HomeScreen: React.FC = () => {
         animationType="none"
         onRequestClose={togglePopup}
       >
-        <KeyboardAvoidingView 
+        <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.keyboardAvoidingView}
         >
@@ -528,129 +536,129 @@ export const HomeScreen: React.FC = () => {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView 
+              <ScrollView
                 style={styles.formContainer}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
-              {user?.role === 'trainer' ? (
-                // Create class form for trainers
-                <>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Class Name"
-                    placeholderTextColor="#cccccc"
-                    value={className}
-                    onChangeText={setClassName}
-                  />
+                {user?.role === 'trainer' ? (
+                  // Create class form for trainers
+                  <>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Class Name"
+                      placeholderTextColor="#cccccc"
+                      value={className}
+                      onChangeText={setClassName}
+                    />
 
-                  {/* Date Time Picker Button */}
-                  <TouchableOpacity 
-                    style={styles.input}
-                    onPress={openDateTimePicker}
-                  >
-                    <Text style={[
-                      styles.dateTimeText,
-                      !classSchedule && styles.dateTimePlaceholder
-                    ]}>
-                      {formatDateTimeDisplay(classSchedule)}
-                    </Text>
-                  </TouchableOpacity>
+                    {/* Date Time Picker Button */}
+                    <TouchableOpacity
+                      style={styles.input}
+                      onPress={openDateTimePicker}
+                    >
+                      <Text style={[
+                        styles.dateTimeText,
+                        !classSchedule && styles.dateTimePlaceholder
+                      ]}>
+                        {formatDateTimeDisplay(classSchedule)}
+                      </Text>
+                    </TouchableOpacity>
 
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Duration (minutes)"
-                    placeholderTextColor="#cccccc"
-                    value={classDuration}
-                    onChangeText={setClassDuration}
-                    keyboardType="numeric"
-                  />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Duration (minutes)"
+                      placeholderTextColor="#cccccc"
+                      value={classDuration}
+                      onChangeText={setClassDuration}
+                      keyboardType="numeric"
+                    />
 
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Capacity"
-                    placeholderTextColor="#cccccc"
-                    value={classCapacity}
-                    onChangeText={setClassCapacity}
-                    keyboardType="numeric"
-                  />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Capacity"
+                      placeholderTextColor="#cccccc"
+                      value={classCapacity}
+                      onChangeText={setClassCapacity}
+                      keyboardType="numeric"
+                    />
 
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Price"
-                    placeholderTextColor="#cccccc"
-                    value={classPrice}
-                    onChangeText={setClassPrice}
-                    keyboardType="decimal-pad"
-                  />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Price"
+                      placeholderTextColor="#cccccc"
+                      value={classPrice}
+                      onChangeText={setClassPrice}
+                      keyboardType="decimal-pad"
+                    />
 
-                  <TextInput
-                    style={styles.notesInput}
-                    placeholder="Description"
-                    placeholderTextColor="#cccccc"
-                    value={classDescription}
-                    onChangeText={setClassDescription}
-                    multiline
-                    numberOfLines={3}
-                    textAlignVertical="top"
-                  />
+                    <TextInput
+                      style={styles.notesInput}
+                      placeholder="Description"
+                      placeholderTextColor="#cccccc"
+                      value={classDescription}
+                      onChangeText={setClassDescription}
+                      multiline
+                      numberOfLines={3}
+                      textAlignVertical="top"
+                    />
 
-                  <TouchableOpacity
-                    style={[
-                      styles.submitButton,
-                      (!className.trim() || !classSchedule.trim() || !classDuration.trim() || 
-                       !classCapacity.trim() || !classPrice.trim() || !classDescription.trim()) && 
-                       styles.submitButtonDisabled
-                    ]}
-                    onPress={handleFormSubmit}
-                    disabled={!className.trim() || !classSchedule.trim() || !classDuration.trim() || 
-                              !classCapacity.trim() || !classPrice.trim() || !classDescription.trim()}
-                  >
-                    <Text style={[
-                      styles.submitButtonText,
-                      (!className.trim() || !classSchedule.trim() || !classDuration.trim() || 
-                       !classCapacity.trim() || !classPrice.trim() || !classDescription.trim()) && 
-                       styles.submitButtonTextDisabled
-                    ]}>
-                      Create Class
-                    </Text>
-                  </TouchableOpacity>
-                </>
-              ) : (
-                // Book class form for members
-                <>
-              <ClassDropdown style={styles.classDropdown} />
+                    <TouchableOpacity
+                      style={[
+                        styles.submitButton,
+                        (!className.trim() || !classSchedule.trim() || !classDuration.trim() ||
+                          !classCapacity.trim() || !classPrice.trim() || !classDescription.trim()) &&
+                        styles.submitButtonDisabled
+                      ]}
+                      onPress={handleFormSubmit}
+                      disabled={!className.trim() || !classSchedule.trim() || !classDuration.trim() ||
+                        !classCapacity.trim() || !classPrice.trim() || !classDescription.trim()}
+                    >
+                      <Text style={[
+                        styles.submitButtonText,
+                        (!className.trim() || !classSchedule.trim() || !classDuration.trim() ||
+                          !classCapacity.trim() || !classPrice.trim() || !classDescription.trim()) &&
+                        styles.submitButtonTextDisabled
+                      ]}>
+                        Create Class
+                      </Text>
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  // Book class form for members
+                  <>
+                    <ClassDropdown style={styles.classDropdown} />
 
-              <TextInput
-                style={styles.notesInput}
-                placeholder={t.notesPlaceholder}
-                placeholderTextColor="#cccccc"
-                value={notes}
-                onChangeText={setNotes}
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
-              />
+                    <TextInput
+                      style={styles.notesInput}
+                      placeholder={t.notesPlaceholder}
+                      placeholderTextColor="#cccccc"
+                      value={notes}
+                      onChangeText={setNotes}
+                      multiline
+                      numberOfLines={3}
+                      textAlignVertical="top"
+                    />
 
-              <TouchableOpacity
-                style={[
-                  styles.submitButton,
-                  (!selectedClassToBook || !notes.trim()) && styles.submitButtonDisabled
-                ]}
-                onPress={handleFormSubmit}
-                disabled={!selectedClassToBook || !notes.trim()}
-              >
-                <Text style={[
-                  styles.submitButtonText,
-                  (!selectedClassToBook || !notes.trim()) && styles.submitButtonTextDisabled
-                ]}>
-                  {!selectedClassToBook ? 'Select a Class First' :
-                    !notes.trim() ? 'Add Notes to Book' :
-                      'Book ' + selectedClassToBook.name}
-                </Text>
-              </TouchableOpacity>
-                </>
-              )}
+                    <TouchableOpacity
+                      style={[
+                        styles.submitButton,
+                        (!selectedClassToBook || !notes.trim()) && styles.submitButtonDisabled
+                      ]}
+                      onPress={handleFormSubmit}
+                      disabled={!selectedClassToBook || !notes.trim()}
+                    >
+                      <Text style={[
+                        styles.submitButtonText,
+                        (!selectedClassToBook || !notes.trim()) && styles.submitButtonTextDisabled
+                      ]}>
+                        {!selectedClassToBook ? 'Select a Class First' :
+                          !notes.trim() ? 'Add Notes to Book' :
+                            'Book ' + selectedClassToBook.name}
+                      </Text>
+                    </TouchableOpacity>
+                  </>
+                )}
               </ScrollView>
             </Animated.View>
           </View>

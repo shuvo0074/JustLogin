@@ -16,6 +16,9 @@ const initialState: BusinessesState = {
   classesLoading: false,
   classesError: null,
   selectedClassToBook: null,
+  trainers: [],
+  trainersLoading: false,
+  trainersError: null,
 };
 
 // Async thunks
@@ -100,6 +103,15 @@ export const fetchClasses = createAsyncThunk(
   'businesses/fetchClasses',
   async (businessId: string): Promise<Class[]> => {
     const response = await businessService.fetchClasses(businessId);
+    return response;
+  }
+);
+
+// Fetch trainers for a specific business
+export const fetchTrainers = createAsyncThunk(
+  'businesses/fetchTrainers',
+  async (businessId: string): Promise<any[]> => {
+    const response = await businessService.fetchTrainers(businessId);
     return response;
   }
 );
@@ -360,6 +372,22 @@ const businessesSlice = createSlice({
         state.classesError = action.error.message || 'Failed to fetch classes';
       });
 
+    // Fetch trainers
+    builder
+      .addCase(fetchTrainers.pending, (state) => {
+        state.trainersLoading = true;
+        state.trainersError = null;
+      })
+      .addCase(fetchTrainers.fulfilled, (state, action) => {
+        state.trainersLoading = false;
+        state.trainers = action.payload;
+        state.trainersError = null;
+      })
+      .addCase(fetchTrainers.rejected, (state, action) => {
+        state.trainersLoading = false;
+        state.trainersError = action.error.message || 'Failed to fetch trainers';
+      });
+
     // Book class
     builder
       .addCase(bookClass.pending, (state) => {
@@ -421,5 +449,8 @@ export const selectAvailableClasses = (state: { businesses: BusinessesState }) =
 export const selectClassesLoading = (state: { businesses: BusinessesState }) => state.businesses.classesLoading;
 export const selectClassesError = (state: { businesses: BusinessesState }) => state.businesses.classesError;
 export const selectSelectedClassToBook = (state: { businesses: BusinessesState }) => state.businesses.selectedClassToBook;
+export const selectTrainers = (state: { businesses: BusinessesState }) => state.businesses.trainers;
+export const selectTrainersLoading = (state: { businesses: BusinessesState }) => state.businesses.trainersLoading;
+export const selectTrainersError = (state: { businesses: BusinessesState }) => state.businesses.trainersError;
 
 export default businessesSlice.reducer;

@@ -63,4 +63,7 @@ export interface BusinessesState {
   classesLoading: boolean;
   classesError: string | null;
   selectedClassToBook: Class | null;
+  trainers: Trainer[];
+  trainersLoading: boolean;
+  trainersError: string | null;
 }
