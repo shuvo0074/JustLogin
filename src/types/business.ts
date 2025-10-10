@@ -13,6 +13,18 @@ export interface Business {
   userId: string;
 }
 
+export interface Trainer {
+  id: number;
+  email: string;
+  name: string;
+  role: string;
+  business_id: number;
+  qr_code: string;
+  is_email_verified: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Class {
   id: string;
   name: string;
@@ -24,6 +36,9 @@ export interface Class {
   capacity: number;
   bookedCount: number;
   businessId: string;
+  schedule?: string;
+  duration?: number;
+  trainers?: Trainer[];
   createdAt: string;
   updatedAt: string;
 }

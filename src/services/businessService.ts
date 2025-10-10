@@ -400,7 +400,7 @@ class BusinessService {
 
       // Extract classes data from API response
       const classes: Class[] = data?.data || data?.classes || data || [];
-      
+
       // Ensure each class has the required fields
       const formattedClasses: Class[] = classes.map((classItem: any) => ({
         id: classItem.id || Date.now().toString(),
@@ -415,6 +415,7 @@ class BusinessService {
         businessId: businessId,
         createdAt: classItem.createdAt || classItem.created_at || new Date().toISOString(),
         updatedAt: classItem.updatedAt || classItem.updated_at || new Date().toISOString(),
+        ...classItem
       }));
 
       console.log('Successfully fetched classes:', formattedClasses);
@@ -481,7 +482,7 @@ class BusinessService {
           await this.clearStoredData();
           throw new Error('Authentication failed. Please login again.');
         }
-        
+
         // Try to parse error message from response
         let errorMessage = `Failed to book class. Status: ${response.status}`;
         try {
@@ -493,7 +494,7 @@ class BusinessService {
             errorMessage = errorText;
           }
         }
-        
+
         throw new Error(errorMessage);
       }
 

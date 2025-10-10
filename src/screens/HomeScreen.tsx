@@ -178,6 +178,16 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
+  // Check if user is a trainer or owner
+  const isTrainerOrOwner = user?.role === 'trainer' || user?.role === 'owner' || user?.role === 'business_admin';
+
+  // Filter classes for trainers/owners to show only their classes
+  const myClasses = isTrainerOrOwner 
+    ? availableClasses.filter(cls =>
+        cls.trainers?.some(tr => tr.id === parseInt(user?.id || '0'))
+      )
+    : [];
+
   return (
     <SafeAreaView style={styles.container} testID="screen-Home">
       <ImageBackground
@@ -194,33 +204,64 @@ export const HomeScreen: React.FC = () => {
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
 
-        {/* My Bookings */}
+        {/* My Classes (for trainers/owners) or My Bookings (for members) */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{t.upcomingClasses}</Text>
-            <TouchableOpacity
-              style={styles.plusButton}
-              onPress={togglePopup}
-              testID="plus-button"
-            >
-              <Text style={styles.plusButtonText}>+</Text>
-            </TouchableOpacity>
+            <Text style={styles.sectionTitle}>
+              {isTrainerOrOwner ? 'My Classes' : t.upcomingClasses}
+            </Text>
+            {!isTrainerOrOwner && (
+              <TouchableOpacity
+                style={styles.plusButton}
+                onPress={togglePopup}
+                testID="plus-button"
+              >
+                <Text style={styles.plusButtonText}>+</Text>
+              </TouchableOpacity>
+            )}
           </View>
-          {user?.booked_classes && user.booked_classes.length > 0 ? (
-            user.booked_classes.map((bookedClass, index) => (
-              <View key={bookedClass.id} style={styles.classItem}>
-                <View style={styles.classInfo}>
-                  <Text style={styles.className}>{bookedClass.name}</Text>
-                  <Text style={styles.classDay}>{formatSchedule(bookedClass.schedule)}</Text>
+          {isTrainerOrOwner ? (
+            // Show classes where user is a trainer
+            myClasses.length > 0 ? (
+              myClasses.map((cls) => (
+                <View key={cls.id} style={styles.classItem}>
+                  <View style={styles.classInfo}>
+                    <Text style={styles.className}>{cls.name}</Text>
+                    <Text style={styles.classDay}>
+                      {cls.schedule ? formatSchedule(cls.schedule) : formatSchedule(cls.date)}
+                    </Text>
+                  </View>
+                  <Text style={styles.classTime}>
+                    {cls.schedule ? formatScheduleTime(cls.schedule) : formatScheduleTime(cls.startTime)}
+                  </Text>
                 </View>
-                <Text style={styles.classTime}>{formatScheduleTime(bookedClass.schedule)}</Text>
+              ))
+            ) : (
+              <View style={styles.emptyStateContainer}>
+                <Text style={styles.emptyStateTitle}>No Classes Assigned</Text>
+                <Text style={styles.emptyStateDescription}>
+                  You are not currently assigned to any classes.
+                </Text>
               </View>
-            ))
+            )
           ) : (
-            <View style={styles.emptyStateContainer}>
-              <Text style={styles.emptyStateTitle}>{t.noBookedClasses}</Text>
-              <Text style={styles.emptyStateDescription}>{t.noBookedClassesDescription}</Text>
-            </View>
+            // Show booked classes for members
+            user?.booked_classes && user.booked_classes.length > 0 ? (
+              user.booked_classes.map((bookedClass) => (
+                <View key={bookedClass.id} style={styles.classItem}>
+                  <View style={styles.classInfo}>
+                    <Text style={styles.className}>{bookedClass.name}</Text>
+                    <Text style={styles.classDay}>{formatSchedule(bookedClass.schedule)}</Text>
+                  </View>
+                  <Text style={styles.classTime}>{formatScheduleTime(bookedClass.schedule)}</Text>
+                </View>
+              ))
+            ) : (
+              <View style={styles.emptyStateContainer}>
+                <Text style={styles.emptyStateTitle}>{t.noBookedClasses}</Text>
+                <Text style={styles.emptyStateDescription}>{t.noBookedClassesDescription}</Text>
+              </View>
+            )
           )}
         </View>
 
