@@ -112,6 +112,26 @@ export const bookClass = createAsyncThunk(
   }
 );
 
+// Create a class (for trainers)
+export const createClass = createAsyncThunk(
+  'businesses/createClass',
+  async ({ businessId, classData }: { 
+    businessId: string; 
+    classData: {
+      name: string;
+      schedule: string;
+      duration: number;
+      capacity: number;
+      price: number;
+      description: string;
+      trainer_ids: number[];
+    }
+  }): Promise<Class> => {
+    const response = await businessService.createClass(businessId, classData);
+    return response;
+  }
+);
+
 // Slice
 const businessesSlice = createSlice({
   name: 'businesses',
@@ -352,6 +372,23 @@ const businessesSlice = createSlice({
       .addCase(bookClass.rejected, (state, action) => {
         // Error handling is done in the component with Alert
         console.error('Book class failed:', action.error.message);
+      });
+
+    // Create class
+    builder
+      .addCase(createClass.pending, (state) => {
+        state.classesLoading = true;
+        state.classesError = null;
+      })
+      .addCase(createClass.fulfilled, (state, action) => {
+        state.classesLoading = false;
+        // Add the newly created class to the available classes list
+        state.availableClasses.push(action.payload);
+        state.classesError = null;
+      })
+      .addCase(createClass.rejected, (state, action) => {
+        state.classesLoading = false;
+        state.classesError = action.error.message || 'Failed to create class';
       });
   },
 });

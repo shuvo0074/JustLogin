@@ -12,13 +12,15 @@ import {
   TextInput,
   Modal,
   Alert,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useBusinessClasses } from '../hooks/useBusinessClasses';
 import { useSelector, useDispatch } from 'react-redux';
-import { selectSelectedClassToBook, bookClass } from '../store/slices/businessesSlice';
+import { selectSelectedClassToBook, bookClass, createClass, fetchClasses } from '../store/slices/businessesSlice';
 import { selectSelectedBusiness } from '../store/slices/businessesSlice';
 import { setUser } from '../store/slices/authSlice';
 import { authService } from '../services/authService';
@@ -48,6 +50,22 @@ export const HomeScreen: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [isClassesExpanded, setIsClassesExpanded] = useState(false);
 
+  // State for create class form (for trainers)
+  const [className, setClassName] = useState('');
+  const [classSchedule, setClassSchedule] = useState('');
+  const [classDuration, setClassDuration] = useState('');
+  const [classCapacity, setClassCapacity] = useState('');
+  const [classPrice, setClassPrice] = useState('');
+  const [classDescription, setClassDescription] = useState('');
+  
+  // Custom date-time picker state
+  const [showDateTimePicker, setShowDateTimePicker] = useState(false);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
+  const [selectedDay, setSelectedDay] = useState(new Date().getDate());
+  const [selectedHour, setSelectedHour] = useState(9);
+  const [selectedMinute, setSelectedMinute] = useState(0);
+
   useEffect(() => {
     console.log(user, "-=-==--=user");
     
@@ -66,8 +84,20 @@ export const HomeScreen: React.FC = () => {
         useNativeDriver: false,
       }).start(() => {
         setIsPopupVisible(false);
-        // Clear notes when closing
+        // Clear all form fields when closing
         setNotes('');
+        setClassName('');
+        setClassSchedule('');
+        setClassDuration('');
+        setClassCapacity('');
+        setClassPrice('');
+        setClassDescription('');
+        const now = new Date();
+        setSelectedYear(now.getFullYear());
+        setSelectedMonth(now.getMonth());
+        setSelectedDay(now.getDate());
+        setSelectedHour(9);
+        setSelectedMinute(0);
       });
     } else {
       // Open animation
@@ -80,7 +110,89 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
+  // Generate years (current year + next 5 years)
+  const years = Array.from({ length: 6 }, (_, i) => new Date().getFullYear() + i);
+  
+  // Month names
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  // Get days in month
+  const getDaysInMonth = (year: number, month: number) => {
+    return new Date(year, month + 1, 0).getDate();
+  };
+
+  // Generate days for selected month
+  const days = Array.from({ length: getDaysInMonth(selectedYear, selectedMonth) }, (_, i) => i + 1);
+  
+  // Generate hours (0-23)
+  const hours = Array.from({ length: 24 }, (_, i) => i);
+  
+  // Generate minutes (0, 15, 30, 45)
+  const minutes = [0, 15, 30, 45];
+
+  // Open custom date-time picker
+  const openDateTimePicker = () => {
+    // Close the create class modal first
+    setIsPopupVisible(false);
+    // Then open the date-time picker modal
+    setTimeout(() => {
+      setShowDateTimePicker(true);
+    }, 300); // Wait for close animation
+  };
+
+  // Confirm date-time selection
+  const confirmDateTime = () => {
+    // Create Date object and convert to ISO string
+    const date = new Date(selectedYear, selectedMonth, selectedDay, selectedHour, selectedMinute, 0);
+    const isoString = date.toISOString();
+    setClassSchedule(isoString);
+    setShowDateTimePicker(false);
+    // Reopen the create class modal
+    setTimeout(() => {
+      setIsPopupVisible(true);
+    }, 300); // Wait for close animation
+  };
+
+  // Cancel date-time picker
+  const cancelDateTimePicker = () => {
+    setShowDateTimePicker(false);
+    // Reopen the create class modal
+    setTimeout(() => {
+      setIsPopupVisible(true);
+    }, 300);
+  };
+
+  // Format date for display
+  const formatDateTimeDisplay = (isoString: string) => {
+    if (!isoString) return 'Select Date & Time';
+    
+    try {
+      const date = new Date(isoString);
+      const dateStr = date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+      const timeStr = date.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      return `${dateStr} at ${timeStr}`;
+    } catch (error) {
+      return 'Select Date & Time';
+    }
+  };
+
   const handleFormSubmit = async () => {
+    // Check if user is a trainer - create class form
+    if (user?.role === 'trainer') {
+      return handleCreateClass();
+    }
+
+    // Member booking form
     if (!selectedClassToBook || !selectedBusiness) {
       Alert.alert('Error', 'Please select a class and business first.');
       return;
@@ -123,6 +235,77 @@ export const HomeScreen: React.FC = () => {
       }
     } catch (error) {
       console.error('Booking error:', error);
+      Alert.alert('Error', 'An unexpected error occurred. Please try again.');
+    }
+  };
+
+  const handleCreateClass = async () => {
+    if (!selectedBusiness) {
+      Alert.alert('Error', 'Please select a business first.');
+      return;
+    }
+
+    // Validate form fields
+    if (!className.trim()) {
+      Alert.alert('Error', 'Please enter a class name.');
+      return;
+    }
+
+    if (!classSchedule.trim()) {
+      Alert.alert('Error', 'Please enter a schedule date and time (ISO format: YYYY-MM-DDTHH:mm:ssZ).');
+      return;
+    }
+
+    if (!classDuration.trim() || isNaN(Number(classDuration)) || Number(classDuration) <= 0) {
+      Alert.alert('Error', 'Please enter a valid duration in minutes.');
+      return;
+    }
+
+    if (!classCapacity.trim() || isNaN(Number(classCapacity)) || Number(classCapacity) <= 0) {
+      Alert.alert('Error', 'Please enter a valid capacity.');
+      return;
+    }
+
+    if (!classPrice.trim() || isNaN(Number(classPrice)) || Number(classPrice) < 0) {
+      Alert.alert('Error', 'Please enter a valid price.');
+      return;
+    }
+
+    if (!classDescription.trim()) {
+      Alert.alert('Error', 'Please enter a class description.');
+      return;
+    }
+
+    try {
+      // Dispatch the createClass action with trainer's own ID
+      const result = await dispatch(createClass({
+        businessId: selectedBusiness.id,
+        classData: {
+          name: className.trim(),
+          schedule: classSchedule.trim(),
+          duration: Number(classDuration),
+          capacity: Number(classCapacity),
+          price: Number(classPrice),
+          description: classDescription.trim(),
+          trainer_ids: [Number(user?.id)], // Send trainer's own ID
+        }
+      }));
+
+      if (createClass.fulfilled.match(result)) {
+        // Class creation successful - close popup and refresh classes
+        togglePopup();
+
+        // Refresh classes list
+        await dispatch(fetchClasses(selectedBusiness.id));
+
+        Alert.alert('Success', `Successfully created class: ${className}!`);
+      } else {
+        // Class creation failed - show error
+        const errorMessage = result.error?.message || 'Failed to create class. Please try again.';
+        Alert.alert('Creation Failed', errorMessage);
+      }
+    } catch (error) {
+      console.error('Create class error:', error);
       Alert.alert('Error', 'An unexpected error occurred. Please try again.');
     }
   };
@@ -211,7 +394,8 @@ export const HomeScreen: React.FC = () => {
             <Text style={styles.sectionTitle}>
               {isTrainerOrOwner ? 'My Classes' : t.upcomingClasses}
             </Text>
-            {!isTrainerOrOwner && (
+            {/* Show plus button for trainers to create classes, or for members to book classes */}
+            {(user?.role === 'trainer' || !isTrainerOrOwner) && (
               <TouchableOpacity
                 style={styles.plusButton}
                 onPress={togglePopup}
@@ -308,37 +492,133 @@ export const HomeScreen: React.FC = () => {
         animationType="none"
         onRequestClose={togglePopup}
       >
-        <View style={styles.modalOverlay}>
-          <Animated.View
-            style={[
-              styles.popupContainer,
-              {
-                transform: [
-                  {
-                    scale: animationValue.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0.3, 1],
-                    }),
-                  },
-                  {
-                    translateY: animationValue.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [100, 0],
-                    }),
-                  },
-                ],
-                opacity: animationValue,
-              },
-            ]}
-          >
-            <View style={styles.popupHeader}>
-              <Text style={styles.popupTitle}>Book New Class</Text>
-              <TouchableOpacity onPress={togglePopup} style={styles.closeButton}>
-                <Text style={styles.closeButtonText}>×</Text>
-              </TouchableOpacity>
-            </View>
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardAvoidingView}
+        >
+          <View style={styles.modalOverlay}>
+            <Animated.View
+              style={[
+                styles.popupContainer,
+                {
+                  transform: [
+                    {
+                      scale: animationValue.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.3, 1],
+                      }),
+                    },
+                    {
+                      translateY: animationValue.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [100, 0],
+                      }),
+                    },
+                  ],
+                  opacity: animationValue,
+                },
+              ]}
+            >
+              <View style={styles.popupHeader}>
+                <Text style={styles.popupTitle}>
+                  {user?.role === 'trainer' ? 'Create New Class' : 'Book New Class'}
+                </Text>
+                <TouchableOpacity onPress={togglePopup} style={styles.closeButton}>
+                  <Text style={styles.closeButtonText}>×</Text>
+                </TouchableOpacity>
+              </View>
 
-            <View style={styles.formContainer}>
+              <ScrollView 
+                style={styles.formContainer}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+              {user?.role === 'trainer' ? (
+                // Create class form for trainers
+                <>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Class Name"
+                    placeholderTextColor="#cccccc"
+                    value={className}
+                    onChangeText={setClassName}
+                  />
+
+                  {/* Date Time Picker Button */}
+                  <TouchableOpacity 
+                    style={styles.input}
+                    onPress={openDateTimePicker}
+                  >
+                    <Text style={[
+                      styles.dateTimeText,
+                      !classSchedule && styles.dateTimePlaceholder
+                    ]}>
+                      {formatDateTimeDisplay(classSchedule)}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Duration (minutes)"
+                    placeholderTextColor="#cccccc"
+                    value={classDuration}
+                    onChangeText={setClassDuration}
+                    keyboardType="numeric"
+                  />
+
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Capacity"
+                    placeholderTextColor="#cccccc"
+                    value={classCapacity}
+                    onChangeText={setClassCapacity}
+                    keyboardType="numeric"
+                  />
+
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Price"
+                    placeholderTextColor="#cccccc"
+                    value={classPrice}
+                    onChangeText={setClassPrice}
+                    keyboardType="decimal-pad"
+                  />
+
+                  <TextInput
+                    style={styles.notesInput}
+                    placeholder="Description"
+                    placeholderTextColor="#cccccc"
+                    value={classDescription}
+                    onChangeText={setClassDescription}
+                    multiline
+                    numberOfLines={3}
+                    textAlignVertical="top"
+                  />
+
+                  <TouchableOpacity
+                    style={[
+                      styles.submitButton,
+                      (!className.trim() || !classSchedule.trim() || !classDuration.trim() || 
+                       !classCapacity.trim() || !classPrice.trim() || !classDescription.trim()) && 
+                       styles.submitButtonDisabled
+                    ]}
+                    onPress={handleFormSubmit}
+                    disabled={!className.trim() || !classSchedule.trim() || !classDuration.trim() || 
+                              !classCapacity.trim() || !classPrice.trim() || !classDescription.trim()}
+                  >
+                    <Text style={[
+                      styles.submitButtonText,
+                      (!className.trim() || !classSchedule.trim() || !classDuration.trim() || 
+                       !classCapacity.trim() || !classPrice.trim() || !classDescription.trim()) && 
+                       styles.submitButtonTextDisabled
+                    ]}>
+                      Create Class
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                // Book class form for members
+                <>
               <ClassDropdown style={styles.classDropdown} />
 
               <TextInput
@@ -369,8 +649,169 @@ export const HomeScreen: React.FC = () => {
                       'Book ' + selectedClassToBook.name}
                 </Text>
               </TouchableOpacity>
+                </>
+              )}
+              </ScrollView>
+            </Animated.View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Separate Date-Time Picker Modal */}
+      <Modal
+        visible={showDateTimePicker}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={cancelDateTimePicker}
+      >
+        <View style={styles.dateTimeModalOverlay}>
+          <View style={styles.dateTimePickerContainer}>
+            <View style={styles.dateTimePickerHeader}>
+              <Text style={styles.dateTimePickerTitle}>Select Date & Time</Text>
+              <TouchableOpacity onPress={cancelDateTimePicker}>
+                <Text style={styles.dateTimeCloseText}>✕</Text>
+              </TouchableOpacity>
             </View>
-          </Animated.View>
+
+            <View style={styles.dateTimePickerBody}>
+              {/* Date Section */}
+              <Text style={styles.sectionLabel}>Date</Text>
+              <View style={styles.pickerRow}>
+                {/* Month Picker */}
+                <View style={styles.pickerColumn}>
+                  <Text style={styles.pickerLabel}>Month</Text>
+                  <ScrollView style={styles.pickerScrollView} showsVerticalScrollIndicator={false}>
+                    {months.map((month, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={[
+                          styles.pickerItem,
+                          selectedMonth === index && styles.pickerItemSelected
+                        ]}
+                        onPress={() => setSelectedMonth(index)}
+                      >
+                        <Text style={[
+                          styles.pickerItemText,
+                          selectedMonth === index && styles.pickerItemTextSelected
+                        ]}>
+                          {month}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+
+                {/* Day Picker */}
+                <View style={styles.pickerColumn}>
+                  <Text style={styles.pickerLabel}>Day</Text>
+                  <ScrollView style={styles.pickerScrollView} showsVerticalScrollIndicator={false}>
+                    {days.map((day) => (
+                      <TouchableOpacity
+                        key={day}
+                        style={[
+                          styles.pickerItem,
+                          selectedDay === day && styles.pickerItemSelected
+                        ]}
+                        onPress={() => setSelectedDay(day)}
+                      >
+                        <Text style={[
+                          styles.pickerItemText,
+                          selectedDay === day && styles.pickerItemTextSelected
+                        ]}>
+                          {day}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+
+                {/* Year Picker */}
+                <View style={styles.pickerColumn}>
+                  <Text style={styles.pickerLabel}>Year</Text>
+                  <ScrollView style={styles.pickerScrollView} showsVerticalScrollIndicator={false}>
+                    {years.map((year) => (
+                      <TouchableOpacity
+                        key={year}
+                        style={[
+                          styles.pickerItem,
+                          selectedYear === year && styles.pickerItemSelected
+                        ]}
+                        onPress={() => setSelectedYear(year)}
+                      >
+                        <Text style={[
+                          styles.pickerItemText,
+                          selectedYear === year && styles.pickerItemTextSelected
+                        ]}>
+                          {year}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              </View>
+
+              {/* Time Section */}
+              <Text style={[styles.sectionLabel, { marginTop: 20 }]}>Time</Text>
+              <View style={styles.pickerRow}>
+                {/* Hour Picker */}
+                <View style={styles.pickerColumn}>
+                  <Text style={styles.pickerLabel}>Hour</Text>
+                  <ScrollView style={styles.pickerScrollView} showsVerticalScrollIndicator={false}>
+                    {hours.map((hour) => (
+                      <TouchableOpacity
+                        key={hour}
+                        style={[
+                          styles.pickerItem,
+                          selectedHour === hour && styles.pickerItemSelected
+                        ]}
+                        onPress={() => setSelectedHour(hour)}
+                      >
+                        <Text style={[
+                          styles.pickerItemText,
+                          selectedHour === hour && styles.pickerItemTextSelected
+                        ]}>
+                          {hour.toString().padStart(2, '0')}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+
+                {/* Minute Picker */}
+                <View style={styles.pickerColumn}>
+                  <Text style={styles.pickerLabel}>Minute</Text>
+                  <ScrollView style={styles.pickerScrollView} showsVerticalScrollIndicator={false}>
+                    {minutes.map((minute) => (
+                      <TouchableOpacity
+                        key={minute}
+                        style={[
+                          styles.pickerItem,
+                          selectedMinute === minute && styles.pickerItemSelected
+                        ]}
+                        onPress={() => setSelectedMinute(minute)}
+                      >
+                        <Text style={[
+                          styles.pickerItemText,
+                          selectedMinute === minute && styles.pickerItemTextSelected
+                        ]}>
+                          {minute.toString().padStart(2, '0')}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.pickerButtonsRow}>
+              <TouchableOpacity style={styles.cancelButton} onPress={cancelDateTimePicker}>
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.confirmButton} onPress={confirmDateTime}>
+                <Text style={styles.confirmButtonText}>Confirm</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
       </Modal>
     </SafeAreaView>
@@ -578,6 +1019,9 @@ const styles = StyleSheet.create({
     textShadowRadius: 2,
   },
   // Modal and Popup Styles
+  keyboardAvoidingView: {
+    flex: 1,
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
@@ -592,6 +1036,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(233, 99, 21, 0.8)',
     width: '100%',
     maxWidth: 400,
+    maxHeight: '85%',
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -632,6 +1077,7 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     padding: 20,
+    flexGrow: 1,
   },
   classDropdown: {
     marginBottom: 20,
@@ -656,6 +1102,128 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     borderWidth: 1,
     borderColor: 'rgba(233, 99, 21, 0.3)',
+  },
+  dateTimeText: {
+    fontSize: 16,
+    color: '#ffffff',
+  },
+  dateTimePlaceholder: {
+    color: '#cccccc',
+  },
+  // Custom Date-Time Picker Modal Styles
+  dateTimeModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  dateTimePickerContainer: {
+    backgroundColor: 'rgba(0, 0, 0, 0.95)',
+    borderRadius: 20,
+    borderWidth: 3,
+    borderColor: 'rgba(233, 99, 21, 0.8)',
+    width: '100%',
+    maxWidth: 400,
+    padding: 20,
+  },
+  dateTimePickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+    paddingBottom: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(233, 99, 21, 0.3)',
+  },
+  dateTimePickerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  dateTimeCloseText: {
+    fontSize: 28,
+    color: '#e96315',
+    fontWeight: 'bold',
+  },
+  dateTimePickerBody: {
+    marginBottom: 20,
+  },
+  sectionLabel: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#e96315',
+    marginBottom: 10,
+  },
+  pickerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  pickerColumn: {
+    flex: 1,
+  },
+  pickerLabel: {
+    fontSize: 12,
+    color: '#cccccc',
+    marginBottom: 5,
+    textAlign: 'center',
+  },
+  pickerScrollView: {
+    height: 150,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(233, 99, 21, 0.3)',
+  },
+  pickerItem: {
+    padding: 12,
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  pickerItemSelected: {
+    backgroundColor: 'rgba(233, 99, 21, 0.3)',
+  },
+  pickerItemText: {
+    fontSize: 16,
+    color: '#ffffff',
+  },
+  pickerItemTextSelected: {
+    color: '#e96315',
+    fontWeight: 'bold',
+  },
+  pickerButtonsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 10,
+  },
+  cancelButton: {
+    flex: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 10,
+    padding: 15,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(233, 99, 21, 0.5)',
+  },
+  cancelButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#cccccc',
+  },
+  confirmButton: {
+    flex: 1,
+    backgroundColor: 'rgba(233, 99, 21, 0.8)',
+    borderRadius: 10,
+    padding: 15,
+    alignItems: 'center',
+  },
+  confirmButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#ffffff',
   },
   submitButton: {
     backgroundColor: 'rgba(233, 99, 21, 0.8)',

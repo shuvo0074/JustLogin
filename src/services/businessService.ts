@@ -520,6 +520,114 @@ class BusinessService {
       throw error;
     }
   }
+
+  // Create a new class
+  async createClass(businessId: string, classData: {
+    name: string;
+    schedule: string;
+    duration: number;
+    capacity: number;
+    price: number;
+    description: string;
+    trainer_ids: number[];
+  }): Promise<Class> {
+    try {
+      console.log('Creating class for business:', businessId);
+
+      // Validate token before making API call
+      const token = await this.validateToken();
+      console.log('Token validated successfully for class creation');
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
+      const url = `${this.baseUrl}/${businessId}/classes`;
+      console.log('Making request to:', url);
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(classData),
+        signal: controller.signal,
+      });
+
+      console.log('Create class response status:', response.status);
+      console.log('Create class response headers:', Object.fromEntries(response.headers.entries()));
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Create class API Error Response:', errorText);
+
+        if (response.status === 401) {
+          // Token is invalid, clear stored data
+          console.log('Authentication failed for class creation, clearing stored data');
+          await this.clearStoredData();
+          throw new Error('Authentication failed. Please login again.');
+        }
+
+        // Try to parse error message from response
+        let errorMessage = `Failed to create class. Status: ${response.status}`;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorData.error || errorMessage;
+        } catch (parseError) {
+          // If JSON parsing fails, use the raw error text
+          if (errorText) {
+            errorMessage = errorText;
+          }
+        }
+
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      console.log('Create class API Response:', data);
+      console.log('Successfully created class');
+
+      // Extract class from response
+      const classItem = data.class || data;
+      
+      return {
+        id: classItem.id || Date.now().toString(),
+        name: classItem.name,
+        description: classItem.description,
+        instructor: classItem.instructor,
+        startTime: classItem.startTime || classItem.start_time,
+        endTime: classItem.endTime || classItem.end_time,
+        date: classItem.date || classItem.schedule,
+        capacity: classItem.capacity,
+        bookedCount: classItem.bookedCount || classItem.booked_count || 0,
+        businessId: businessId,
+        schedule: classItem.schedule,
+        duration: classItem.duration,
+        trainers: classItem.trainers || [],
+        createdAt: classItem.createdAt || classItem.created_at || new Date().toISOString(),
+        updatedAt: classItem.updatedAt || classItem.updated_at || new Date().toISOString(),
+      };
+    } catch (error) {
+      console.error('Create class error:', error);
+
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          throw new Error('Request timed out. Please check your internet connection.');
+        }
+        if (error.message.includes('fetch')) {
+          throw new Error('Unable to connect to server. Please check your network connection.');
+        }
+        // Re-throw validation errors
+        if (error.message.includes('authentication token')) {
+          throw error;
+        }
+      }
+
+      throw error;
+    }
+  }
 }
 
 export const businessService = new BusinessService();
