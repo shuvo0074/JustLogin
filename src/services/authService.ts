@@ -101,7 +101,7 @@ class AuthService {
 
       clearTimeout(timeoutId);
       const data = await response.json()
-      console.log(data, "-=-==--=signup data");
+      console.log(data.data.user, "-=-==--=signup data");
 
       if (!response.ok) {
         throw new Error(data.message || `HTTP error! status: ${response.status}`);
@@ -114,6 +114,7 @@ class AuthService {
         name: data.data.name || credentials.name,
         createdAt: data.data.created_at || new Date().toISOString(),
         updatedAt: data.data.updated_at || new Date().toISOString(),
+        ...data.data.user,
       };
 
       const token = data.data.token || data.token;
@@ -191,6 +192,7 @@ class AuthService {
         name: data.data.user?.name || data.data.name || 'User',
         createdAt: data.data.user?.created_at || data.data.created_at || new Date().toISOString(),
         updatedAt: data.data.user?.updated_at || data.data.updated_at || new Date().toISOString(),
+        ...data.data.user,
       };
 
       // console.log('User data from login response:', user);
