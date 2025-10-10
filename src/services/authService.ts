@@ -107,8 +107,18 @@ class AuthService {
         throw new Error(data.message || `HTTP error! status: ${response.status}`);
       }
 
-      // Extract user data and token from API response
-      const user: User = {
+      // Extract token from registration response
+      const token = data.data.token || data.token;
+
+      // Store token first
+      await this.storeToken(token);
+
+      // Fetch complete user profile after successful registration
+      console.log('Fetching user profile after registration...');
+      const userProfile = await this.fetchUserProfile();
+
+      // Combine registration response data with profile data
+      const registrationUser = {
         id: data.data.id || data.data.user_id || `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         email: data.data.email || credentials.email,
         name: data.data.name || credentials.name,
@@ -117,16 +127,32 @@ class AuthService {
         ...data.data.user,
       };
 
-      const token = data.data.token || data.token;
+      if (!userProfile) {
+        // Fallback to registration response data if profile fetch fails
+        await this.storeUser(registrationUser);
 
-      const authResponse: AuthResponse = {
-        user,
-        token,
+        return {
+          user: registrationUser,
+          token,
+        };
+      }
+
+      console.log('User profile fetched successfully after registration:', userProfile);
+
+      // Combine both data sources - profile data takes precedence but includes all fields
+      const combinedUser: User = {
+        ...registrationUser,  // Registration response data as base
+        ...userProfile,       // Profile data overrides/adds to registration data
       };
 
-      // Store authentication data
-      await this.storeToken(token);
-      await this.storeUser(user);
+      console.log('Combined user data (registration + profile):', combinedUser);
+
+      await this.storeUser(combinedUser);
+
+      const authResponse: AuthResponse = {
+        user: combinedUser,
+        token,
+      };
 
       return authResponse;
     } catch (error) {
@@ -185,8 +211,12 @@ class AuthService {
       // Store token first
       await this.storeToken(token);
 
-      // Extract user data directly from login response
-      const user: User = {
+      // Fetch complete user profile after successful login
+      console.log('Fetching user profile after login...');
+      const userProfile = await this.fetchUserProfile();
+
+      // Combine login response data with profile data
+      const loginUser = {
         id: data.data.user?.id || data.data.id || Date.now().toString(),
         email: data.data.user?.email || data.data.email || credentials.email,
         name: data.data.user?.name || data.data.name || 'User',
@@ -195,15 +225,32 @@ class AuthService {
         ...data.data.user,
       };
 
-      // console.log('User data from login response:', user);
+      if (!userProfile) {
+        // Fallback to login response data if profile fetch fails
+        await this.storeUser(loginUser);
+        
+        return {
+          user: loginUser,
+          token,
+        };
+      }
 
-      const authResponse: AuthResponse = {
-        user,
-        token,
+      console.log('User profile fetched successfully:', userProfile);
+
+      // Combine both data sources - profile data takes precedence but includes all fields
+      const combinedUser: User = {
+        ...loginUser,      // Login response data as base
+        ...userProfile,    // Profile data overrides/adds to login data
       };
 
-      // Store user data
-      await this.storeUser(user);
+      console.log('Combined user data (login + profile):', combinedUser);
+
+      await this.storeUser(combinedUser);
+
+      const authResponse: AuthResponse = {
+        user: combinedUser,
+        token,
+      };
 
       return authResponse;
     } catch (error) {
